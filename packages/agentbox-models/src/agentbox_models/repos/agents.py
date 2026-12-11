@@ -364,7 +364,7 @@ class AgentRepository:
                 model_label=row.model_label,
             )
 
-    async def list(self) -> list[AgentSpec]:
+    async def list_all(self) -> list[AgentSpec]:
         """Return every agent configuration.
 
         Each row is reloaded through :meth:`load`. Listing raises ``ValueError``

@@ -249,7 +249,7 @@ async def list_agents(request: Request, _=Depends(require_permission("agents:rea
         All agent configurations.
     """
     repo = AgentRepository(request.app.state.session_factory)
-    return await repo.list()
+    return await repo.list_all()
 
 
 @router.get("/{name}", response_model=AgentSpec)

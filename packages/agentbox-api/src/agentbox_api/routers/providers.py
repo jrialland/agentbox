@@ -147,7 +147,7 @@ async def list_providers(request: Request, _=Depends(require_permission("provide
     Returns:
         All providers, without API keys.
     """
-    return await ProviderRepository(request.app.state.session_factory).list()
+    return await ProviderRepository(request.app.state.session_factory).list_all()
 
 
 def _checked_url(value: str | None, field: str) -> str | None:
