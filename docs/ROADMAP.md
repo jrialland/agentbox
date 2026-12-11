@@ -247,8 +247,8 @@ than duplicating them.
 | ID | Issue | Priority | Status | Notes |
 |---|---|---|---|---|
 | KI-1 | `test_lsp_real.py::test_rust_analyzer` returns no diagnostics from real rust-analyzer on Windows (baseline failure observed 2026-11-22) | P1 | DONE | Fixed by #41: stderr is drained, quiescence falls back safely, and the wait is generation-aware. The real Rust error and clean-write tests pass locally (2026-11-22). |
-| KI-2 | **Duplicate user turn.** When the harness records the user turn, the first request of a run contains it twice. This existed before and the spec lists it as out of scope. | | | |
-| KI-3 | **Unused code.** `format_diagnostics` in `lsp/hooks.py` has no production caller now; I kept it because it is still tested. | | | |
+| KI-2 | **Duplicate user turn.** When the harness records the user turn, the first request of a run contains it twice. This existed before and the spec lists it as out of scope. | P2 | DONE | Fixed 2026-12-11: `Harness.run` leaves the trailing history copy of the current user turn out of the request (`messages.drop_trailing_turn`), so a plain run, a structured prompt, and a retry all send the turn once. Covered by `packages/agentbox-harness/tests/test_run_prompt.py`. |
+| KI-3 | **Unused code.** `format_diagnostics` in `lsp/hooks.py` has no production caller now; I kept it because it is still tested. | P2 | DONE | Fixed 2026-12-11: `format_diagnostics` and its test were deleted with `lsp/hooks.py`; the live `WRITE_TOOLS` set moved to `lsp/diagnostics.py`. |
 
 ## Deferred backlog (future evolutions)
 

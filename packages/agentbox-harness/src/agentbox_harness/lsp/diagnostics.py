@@ -18,6 +18,9 @@ from agentbox_harness.lsp.manager import LspManager, get_lsp_manager
 from agentbox_harness.lsp.stacks import language_for
 from agentbox_harness.session import Session
 
+# Tools whose file writes refresh diagnostics for the session.
+WRITE_TOOLS = {"write_file", "append_file", "edit_file"}
+
 
 @dataclass(frozen=True)
 class DiagnosticsSnapshot:
@@ -532,7 +535,6 @@ def make_lsp_notify_hook(service, session_id: str | None, project_root: str):
         An async hook that always returns ``None``.
     """
     from agentbox_harness.capabilities import ToolHookContext
-    from agentbox_harness.lsp.hooks import WRITE_TOOLS
 
     async def hook(ctx: ToolHookContext) -> str | None:
         if ctx.tool_name not in WRITE_TOOLS or not session_id:

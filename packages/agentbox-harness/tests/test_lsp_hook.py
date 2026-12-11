@@ -8,7 +8,6 @@ from agentbox_harness.lsp.diagnostics import (
     make_lsp_diagnostics_tool,
     make_lsp_notify_hook,
 )
-from agentbox_harness.lsp.hooks import format_diagnostics
 from agentbox_harness.lsp.manager import LspManager
 from agentbox_harness.lsp.stacks import LspStack
 
@@ -73,19 +72,3 @@ async def test_diagnostics_tool_rejects_bad_severity(tmp_path):
     assert "severity must be" in await tool(severity="nope")
     await service.shutdown()
     await manager.shutdown()
-
-
-def test_format_caps_and_filters():
-    diagnostics = [
-        {
-            "severity": 1,
-            "range": {"start": {"line": 0, "character": 1}},
-            "message": f"error {i}",
-        }
-        for i in range(12)
-    ]
-    diagnostics.append({"severity": 4, "message": "hint"})
-    text = format_diagnostics("a.py", diagnostics)
-    assert text is not None
-    assert "and 2 more" in text
-    assert "hint" not in text

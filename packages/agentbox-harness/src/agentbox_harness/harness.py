@@ -19,7 +19,7 @@ from agentbox_harness.compaction import CompactionConfig, CompactionMiddleware
 from agentbox_harness.context_editing import ContextEditingConfig
 from agentbox_harness.errors import RunOutcome
 from agentbox_harness.events import EventBus
-from agentbox_harness.messages import turns_to_messages
+from agentbox_harness.messages import drop_trailing_turn, turns_to_messages
 from agentbox_harness.middleware import (
     MiddlewarePipeline,
     RunContext,
@@ -156,7 +156,9 @@ class Harness:
 
         Prepares middleware, records the user turn, gathers reminders, resolves
         the mode, opens MCP toolsets, builds the agent, and starts a managed
-        task that streams events onto the bus.
+        task that streams events onto the bus. The user message reaches the
+        model once: the prompt carries the current turn, and the copy the
+        session history holds is left out of the request.
 
         Args:
             session: Session the run belongs to.
@@ -196,6 +198,9 @@ class Harness:
             )
             await session.append(turn, parent_id=session.head_id)
         message_history = turns_to_messages(await session.history())
+        # The prompt carries the current turn, so the history copy is dropped
+        # rather than sent a second time as the first request of the run.
+        message_history = drop_trailing_turn(message_history, user_message)
 
         reminder_texts: list[str] = []
         for provider in self.reminders:
