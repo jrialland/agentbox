@@ -30,9 +30,7 @@ async def test_session_files_listing(tmp_path):
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r1", name="role"))
         s.add(Permission(id="p0", name="sessions:read"))
         await s.flush()
@@ -49,17 +47,11 @@ async def test_session_files_listing(tmp_path):
         await s.flush()
         s.add(SessionRow(id="s1", project_id="prj", agent_id="ag"))
         await s.commit()
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     try:
         token = (
-            await client.post(
-                "/auth/login", json={"username": "alice", "password": "pw"}
-            )
+            await client.post("/auth/login", json={"username": "alice", "password": "pw"})
         ).json()["access_token"]
         h = {"Authorization": f"Bearer {token}"}
         r = await client.get("/sessions/s1/files?q=stream", headers=h)

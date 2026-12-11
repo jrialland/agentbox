@@ -58,17 +58,12 @@ class LspManager:
         self.first_change_timeout = getattr(
             settings, "lsp_first_change_timeout", self.first_change_timeout
         )
-        self.settle_window = getattr(
-            settings, "lsp_settle_window", self.settle_window
-        )
+        self.settle_window = getattr(settings, "lsp_settle_window", self.settle_window)
         self.max_open_documents = getattr(
             settings, "lsp_max_open_documents", self.max_open_documents
         )
         if settings.lsp_servers_json:
-            self.stacks = [
-                LspStack(**entry)
-                for entry in json.loads(settings.lsp_servers_json)
-            ]
+            self.stacks = [LspStack(**entry) for entry in json.loads(settings.lsp_servers_json)]
 
     def _all_stacks(self):
         return DEFAULT_LSP_SERVERS if self.stacks is None else self.stacks
@@ -168,9 +163,7 @@ class LspManager:
                     else self.first_change_timeout
                 ),
                 settle_window=(
-                    stack.settle_window
-                    if stack.settle_window != 0.3
-                    else self.settle_window
+                    stack.settle_window if stack.settle_window != 0.3 else self.settle_window
                 ),
                 post_quiescence_grace=stack.post_quiescence_grace,
                 max_wait=self.diagnostics_timeout,
@@ -182,14 +175,10 @@ class LspManager:
             self._servers[key] = server
             self._failed_at.pop(key, None)
             self._failure_attempts.pop(key, None)
-            logger.debug(
-                "lsp server ready stack={} root={}", stack.name, project_root
-            )
+            logger.debug("lsp server ready stack={} root={}", stack.name, project_root)
             return server
         except Exception as exc:
-            self._failure_attempts[key] = (
-                self._failure_attempts.get(key, 0) + 1
-            )
+            self._failure_attempts[key] = self._failure_attempts.get(key, 0) + 1
             self._failed_at[key] = time.monotonic()
             logger.warning(
                 "lsp unavailable project={} stack={} error={}",
@@ -214,10 +203,7 @@ class LspManager:
         if not stacks:
             return
         await asyncio.gather(
-            *(
-                self.get_or_start(project_root, stack)
-                for stack in stacks
-            ),
+            *(self.get_or_start(project_root, stack) for stack in stacks),
             return_exceptions=True,
         )
 
@@ -247,9 +233,7 @@ class LspManager:
             document count, and last error.
         """
         entries = []
-        for project_root, stack, server in self._active.get(
-            session_id, {}
-        ).values():
+        for project_root, stack, server in self._active.get(session_id, {}).values():
             health_fn = getattr(server, "health", None)
             if callable(health_fn):
                 health = health_fn()

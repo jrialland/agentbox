@@ -33,21 +33,15 @@ async def _client():
         await s.flush()
         s.add(UserRoleLink(user_id="u1", role_id="r1"))
         await s.commit()
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client
 
 
 async def test_preview_returns_rendered_and_context():
     engine, client = await _client()
     try:
-        r = await client.post(
-            "/auth/login", json={"username": "alice", "password": "pw"}
-        )
+        r = await client.post("/auth/login", json={"username": "alice", "password": "pw"})
         h = {"Authorization": f"Bearer {r.json()['access_token']}"}
         r = await client.post(
             "/prompts/preview",

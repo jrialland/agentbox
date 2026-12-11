@@ -53,8 +53,8 @@ async def login(body: LoginRequest, request: Request):
     factory = request.app.state.session_factory
     async with factory() as s:
         user = (
-            await s.execute(select(User).where(User.username == body.username))
-        ).scalars().first()
+            (await s.execute(select(User).where(User.username == body.username))).scalars().first()
+        )
         if user is None or not verify_password(body.password, user.password_hash):
             logger.warning("login failed user={}", body.username)
             raise HTTPException(status_code=401, detail="Invalid credentials")

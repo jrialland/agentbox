@@ -60,6 +60,7 @@ def test_removed_columns_are_gone():
     assert "data" not in SQLModel.metadata.tables["session_attachment"].columns
     assert "scopes" not in SQLModel.metadata.tables["apikey"].columns
 
+
 async def test_sqlite_enforces_foreign_keys():
     engine, factory = create_engine_and_sessionmaker("sqlite+aiosqlite:///:memory:")
     await init_db(engine)

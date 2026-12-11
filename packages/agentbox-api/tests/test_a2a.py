@@ -32,9 +32,7 @@ async def _setup(tmp_path):
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r1", name="role"))
         for i, p in enumerate(["agents:create", "agents:read"]):
             s.add(Permission(id=f"p{i}", name=p))
@@ -67,9 +65,7 @@ async def _setup(tmp_path):
         engine=engine,
         session_factory=factory,
     )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client
 
 
@@ -100,9 +96,7 @@ async def test_agent_card_crud(tmp_path):
 async def test_a2a_requires_api_key_and_discovers_card(tmp_path):
     engine, client = await _setup(tmp_path)
     try:
-        assert (
-            await client.get("/a2a/bot/.well-known/agent-card.json")
-        ).status_code == 401
+        assert (await client.get("/a2a/bot/.well-known/agent-card.json")).status_code == 401
         h = await _auth(client)
         await client.put(
             "/agents/bot/card",
@@ -135,9 +129,7 @@ async def test_a2a_message_send_protocol(tmp_path):
     await init_db(engine)
     media_dir = tmp_path / "media"
     stored = MediaStore(media_dir).save(
-        json.dumps(
-            {"name": "Bot", "description": "d", "version": "1.0.0", "skills": []}
-        ).encode(),
+        json.dumps({"name": "Bot", "description": "d", "version": "1.0.0", "skills": []}).encode(),
         category="agent-cards",
         media_type="application/json",
         suffix=".json",
@@ -145,9 +137,7 @@ async def test_a2a_message_send_protocol(tmp_path):
     media_id = uuid.uuid4().hex
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         await s.flush()
         await s.flush()
         s.add(
@@ -202,9 +192,7 @@ async def test_a2a_message_send_protocol(tmp_path):
         media_dir=str(media_dir),
     )
     app = create_app(settings, engine=engine, session_factory=factory)
-    server = uvicorn.Server(
-        uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
-    )
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     serve_task = asyncio.create_task(server.serve())
     try:
         for _ in range(200):
@@ -218,9 +206,7 @@ async def test_a2a_message_send_protocol(tmp_path):
         )
         http = httpx.AsyncClient(headers={"Authorization": "Bearer testkey"})
         try:
-            client = await create_client(
-                agent=card, client_config=ClientConfig(httpx_client=http)
-            )
+            client = await create_client(agent=card, client_config=ClientConfig(httpx_client=http))
             request = a2a_types.SendMessageRequest(
                 message=a2a_helpers.new_text_message("hi", role=a2a_types.Role.ROLE_USER)
             )
@@ -236,7 +222,3 @@ async def test_a2a_message_send_protocol(tmp_path):
         server.should_exit = True
         await serve_task
         await engine.dispose()
-
-
-
-

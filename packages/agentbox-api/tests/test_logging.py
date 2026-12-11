@@ -48,12 +48,8 @@ async def _app_with_user(username="alice", password="secret"):
             )
         )
         await s.commit()
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client
 
 
@@ -61,9 +57,7 @@ async def test_login_logs_success_without_password():
     engine, client = await _app_with_user()
     try:
         with Capture() as cap:
-            r = await client.post(
-                "/auth/login", json={"username": "alice", "password": "secret"}
-            )
+            r = await client.post("/auth/login", json={"username": "alice", "password": "secret"})
         assert r.status_code == 200
         text = cap.text()
         assert "login ok" in text
@@ -78,9 +72,7 @@ async def test_login_failure_logs_warning():
     engine, client = await _app_with_user()
     try:
         with Capture() as cap:
-            r = await client.post(
-                "/auth/login", json={"username": "alice", "password": "wrong"}
-            )
+            r = await client.post("/auth/login", json={"username": "alice", "password": "wrong"})
         assert r.status_code == 401
         assert "login failed" in cap.text()
         assert "user=alice" in cap.text()
@@ -95,9 +87,7 @@ async def _app_with_perms(perms: list[str]):
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r_u1", name="role"))
         for i, p in enumerate(perms):
             s.add(Permission(id=f"p{i}_u1", name=p))
@@ -109,12 +99,8 @@ async def _app_with_perms(perms: list[str]):
         await s.flush()
         s.add(Model(id="m", provider_id="prov", name="test-model"))
         await s.commit()
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client
 
 
@@ -128,9 +114,7 @@ async def test_project_create_logs():
     try:
         h = {"Authorization": f"Bearer {await _token(client)}"}
         with Capture() as cap:
-            r = await client.post(
-                "/projects", json={"name": "p", "path": "."}, headers=h
-            )
+            r = await client.post("/projects", json={"name": "p", "path": "."}, headers=h)
         assert r.status_code == 200
         assert "project created" in cap.text()
     finally:
@@ -202,9 +186,7 @@ async def test_session_run_lifecycle_logs():
             )
         ).json()["id"]
         with Capture() as cap:
-            r = await client.post(
-                f"/sessions/{sid}/messages", json={"content": "hi"}, headers=h
-            )
+            r = await client.post(f"/sessions/{sid}/messages", json={"content": "hi"}, headers=h)
         assert r.status_code == 200
         text = cap.text()
         assert "run start" in text

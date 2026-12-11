@@ -64,9 +64,7 @@ class AcpTerminalTracker:
         self._jobs: dict[str, AcpTerminalJob] = {}
 
     def _resolve_cwd(self, cwd: str | None) -> pathlib.Path:
-        return resolve_project_path(
-            str(cwd or ""), self._project_root, self._extra_roots
-        )
+        return resolve_project_path(str(cwd or ""), self._project_root, self._extra_roots)
 
     async def run_command(
         self,
@@ -117,9 +115,7 @@ class AcpTerminalTracker:
         limit = max(1, min(MAX_TIMEOUT, int(timeout)))
         try:
             exit_response = await asyncio.wait_for(
-                self._client.wait_for_terminal_exit(
-                    self._session_id, job.terminal_id
-                ),
+                self._client.wait_for_terminal_exit(self._session_id, job.terminal_id),
                 timeout=limit,
             )
         except TimeoutError:
@@ -155,9 +151,7 @@ class AcpTerminalTracker:
             job.status = "failed"
         duration = time.monotonic() - job.started_at
         status = (
-            f"exit code {job.exit_code}"
-            if job.exit_code is not None
-            else f"signal {job.signal}"
+            f"exit code {job.exit_code}" if job.exit_code is not None else f"signal {job.signal}"
         )
         lines = [
             f"Command: {text}",
@@ -174,9 +168,7 @@ class AcpTerminalTracker:
         if job.released:
             return
         try:
-            response = await self._client.terminal_output(
-                self._session_id, job.terminal_id
-            )
+            response = await self._client.terminal_output(self._session_id, job.terminal_id)
         except Exception as exc:
             if job.status == "running":
                 job.status = "failed"
@@ -188,11 +180,7 @@ class AcpTerminalTracker:
             job.exit_code = response.exit_status.exit_code
             job.signal = response.exit_status.signal
             if job.status == "running":
-                job.status = (
-                    "completed"
-                    if job.exit_code == 0 and job.signal is None
-                    else "failed"
-                )
+                job.status = "completed" if job.exit_code == 0 and job.signal is None else "failed"
 
     async def _release(self, job: AcpTerminalJob) -> None:
         if job.released:
@@ -220,14 +208,11 @@ class AcpTerminalTracker:
             if len(command) > 120:
                 command = command[:117] + "..."
             lines.append(
-                f"- {job.terminal_id} {job.status}{exit_text} "
-                f"age={age:.1f}s command={command}"
+                f"- {job.terminal_id} {job.status}{exit_text} age={age:.1f}s command={command}"
             )
         return "\n".join(lines)
 
-    async def get_job_output(
-        self, job_id: str, max_chars: int = DEFAULT_TAIL_CHARS
-    ) -> str:
+    async def get_job_output(self, job_id: str, max_chars: int = DEFAULT_TAIL_CHARS) -> str:
         """Return a job's status and the trailing part of its output.
 
         Args:
@@ -281,9 +266,7 @@ class AcpTerminalTracker:
         for job in list(self._jobs.values()):
             if job.status == "running":
                 with contextlib.suppress(Exception):
-                    await self._client.kill_terminal(
-                        self._session_id, job.terminal_id
-                    )
+                    await self._client.kill_terminal(self._session_id, job.terminal_id)
                 job.status = "killed"
             await self._release(job)
         self._jobs.clear()

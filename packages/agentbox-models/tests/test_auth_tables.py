@@ -23,8 +23,10 @@ async def test_rbac_relations():
         s.add(UserRoleLink(user_id="u1", role_id="r1"))
         await s.commit()
         roles = (
-            await s.execute(select(UserRoleLink).where(UserRoleLink.user_id == "u1"))
-        ).scalars().all()
+            (await s.execute(select(UserRoleLink).where(UserRoleLink.user_id == "u1")))
+            .scalars()
+            .all()
+        )
         assert len(roles) == 1
         assert roles[0].role_id == "r1"
     await engine.dispose()

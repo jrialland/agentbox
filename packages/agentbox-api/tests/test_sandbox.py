@@ -11,12 +11,8 @@ from agentbox_models.db import create_engine_and_sessionmaker, init_db
 async def _client(tmp_path):
     engine, factory = create_engine_and_sessionmaker("sqlite+aiosqlite:///:memory:")
     await init_db(engine)
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client
 
 

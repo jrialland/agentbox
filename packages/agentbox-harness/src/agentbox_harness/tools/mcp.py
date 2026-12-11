@@ -39,11 +39,7 @@ def resolve_mcp_env(binding: McpToolBinding) -> dict[str, str]:
     Returns:
         Environment variables to pass to a stdio server.
     """
-    merged = {
-        name: os.environ[name]
-        for name in binding.env_passthrough
-        if name in os.environ
-    }
+    merged = {name: os.environ[name] for name in binding.env_passthrough if name in os.environ}
     merged.update(binding.env)
     return merged
 

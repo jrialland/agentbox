@@ -185,9 +185,7 @@ async def test_provider(
     """
     stored = None
     if body.provider_id:
-        stored = await ProviderRepository(request.app.state.session_factory).get(
-            body.provider_id
-        )
+        stored = await ProviderRepository(request.app.state.session_factory).get(body.provider_id)
         if stored is None:
             raise HTTPException(status_code=404, detail="Not found")
     base_url = _checked_url(body.base_url, "base_url")
@@ -276,9 +274,7 @@ async def update_provider(
         The updated provider, or 404 when it does not exist.
     """
     async with request.app.state.session_factory() as s:
-        provider = (
-            await s.execute(select(Provider).where(Provider.id == pid))
-        ).scalars().first()
+        provider = (await s.execute(select(Provider).where(Provider.id == pid))).scalars().first()
         if provider is None:
             raise HTTPException(status_code=404, detail="Not found")
         for field in ("name", "kind", "base_url", "api_key", "models_url"):
@@ -310,17 +306,13 @@ async def refresh_models(
     names = await list_models(provider)
     logger.info("models refreshed provider={} count={}", pid, len(names))
     async with factory() as s:
-        existing = (
-            await s.execute(select(Model).where(Model.provider_id == pid))
-        ).scalars().all()
+        existing = (await s.execute(select(Model).where(Model.provider_id == pid))).scalars().all()
         have = {m.name for m in existing}
         for name in names:
             if name not in have:
                 s.add(Model(id=uuid.uuid4().hex, provider_id=pid, name=name))
         await s.commit()
-        rows = (
-            await s.execute(select(Model).where(Model.provider_id == pid))
-        ).scalars().all()
+        rows = (await s.execute(select(Model).where(Model.provider_id == pid))).scalars().all()
         result = [await model_read(s, row) for row in rows]
     return result
 
@@ -338,32 +330,36 @@ async def delete_provider(
         models is still used by an agent.
     """
     async with request.app.state.session_factory() as s:
-        provider = (
-            await s.execute(select(Provider).where(Provider.id == pid))
-        ).scalars().first()
+        provider = (await s.execute(select(Provider).where(Provider.id == pid))).scalars().first()
         if provider is None:
             raise HTTPException(status_code=404, detail="Not found")
-        models = (
-            await s.execute(select(Model).where(Model.provider_id == pid))
-        ).scalars().all()
+        models = (await s.execute(select(Model).where(Model.provider_id == pid))).scalars().all()
         model_ids = [m.id for m in models]
         if model_ids:
             in_use = (
-                await s.execute(
-                    select(Agent).where(
-                        Agent.model_id.in_(model_ids)  # ty: ignore[missing-attribute]
+                (
+                    await s.execute(
+                        select(Agent).where(
+                            Agent.model_id.in_(model_ids)  # ty: ignore[missing-attribute]
+                        )
                     )
                 )
-            ).scalars().first()
+                .scalars()
+                .first()
+            )
             if in_use is not None:
                 raise HTTPException(status_code=409, detail="Model in use")
             links = (
-                await s.execute(
-                    select(ModelLabelLink).where(
-                        ModelLabelLink.model_id.in_(model_ids)  # ty: ignore[missing-attribute]
+                (
+                    await s.execute(
+                        select(ModelLabelLink).where(
+                            ModelLabelLink.model_id.in_(model_ids)  # ty: ignore[missing-attribute]
+                        )
                     )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             for link in links:
                 await s.delete(link)
         for model in models:
@@ -371,5 +367,3 @@ async def delete_provider(
         await s.delete(provider)
         await s.commit()
     return {"ok": True}
-
-

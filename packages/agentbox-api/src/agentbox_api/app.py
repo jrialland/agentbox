@@ -147,4 +147,3 @@ def create_app(settings: Settings, engine=None, session_factory=None) -> FastAPI
     app.mount("/a2a", A2ADispatcher(session_factory, settings, app.state.media_store))
 
     return app
-

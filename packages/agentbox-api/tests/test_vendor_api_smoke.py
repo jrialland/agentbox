@@ -52,11 +52,7 @@ async def test_vendor_api_smoke(db_url, tmp_path):
             s.add(Permission(id=f"p{index}{suffix}", name=name))
         await s.flush()
         for index in range(6):
-            s.add(
-                RolePermissionLink(
-                    role_id=f"r{suffix}", permission_id=f"p{index}{suffix}"
-                )
-            )
+            s.add(RolePermissionLink(role_id=f"r{suffix}", permission_id=f"p{index}{suffix}"))
         s.add(UserRoleLink(user_id=f"u{suffix}", role_id=f"r{suffix}"))
         s.add(Provider(id=f"pr{suffix}", name="test", kind="generic"))
         await s.flush()
@@ -104,9 +100,7 @@ async def test_vendor_api_smoke(db_url, tmp_path):
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        login = await client.post(
-            "/auth/login", json={"username": "alice", "password": "pw"}
-        )
+        login = await client.post("/auth/login", json={"username": "alice", "password": "pw"})
         token = login.json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
 
@@ -122,9 +116,7 @@ async def test_vendor_api_smoke(db_url, tmp_path):
         )
         assert spec.status_code == 200
 
-        api_key = await client.post(
-            "/api-keys", json={"scopes": ["agents:read"]}, headers=headers
-        )
+        api_key = await client.post("/api-keys", json={"scopes": ["agents:read"]}, headers=headers)
         assert api_key.status_code == 200
         assert api_key.json()["scopes"] == ["agents:read"]
 
@@ -134,9 +126,7 @@ async def test_vendor_api_smoke(db_url, tmp_path):
             "version": "1.0.0",
             "skills": [],
         }
-        card = await client.put(
-            f"/agents/bot-{suffix}/card", json=card_body, headers=headers
-        )
+        card = await client.put(f"/agents/bot-{suffix}/card", json=card_body, headers=headers)
         assert card.status_code == 200
         card_read = await client.get(f"/agents/bot-{suffix}/card", headers=headers)
         assert card_read.status_code == 200

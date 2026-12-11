@@ -31,15 +31,11 @@ async def test_prepare_agent_exposes_plan_tools(tmp_path):
             str(tmp_path / "skills"),
             session_id="s1",
         )
-        tools = prepared.registry.select_tools(
-            Mode(name="ask", flags={"write": False})
-        )
+        tools = prepared.registry.select_tools(Mode(name="ask", flags={"write": False}))
         names = {tool.__name__ for tool in tools}  # ty: ignore[missing-attribute]
         assert set(PLAN_TOOL_NAMES) <= names
         bindings = {
-            binding.name
-            for binding in prepared.spec.tool_bindings
-            if hasattr(binding, "name")
+            binding.name for binding in prepared.spec.tool_bindings if hasattr(binding, "name")
         }
         assert set(PLAN_TOOL_NAMES) <= bindings
         todo_list = next(tool for tool in tools if tool.__name__ == "todo_list")  # ty: ignore[missing-attribute]

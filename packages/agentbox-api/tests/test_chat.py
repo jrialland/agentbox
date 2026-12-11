@@ -15,9 +15,7 @@ from agentbox_models.tables.core import Agent, Model, Project, Provider, Session
 async def _seed(factory, tmp_path: pathlib.Path):
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Provider(id="p", name="test", kind="generic", base_url="http://localhost:1"))
         await s.flush()
         await s.flush()
@@ -94,9 +92,7 @@ async def test_cancel_endpoint_is_idempotent_and_409_when_idle(tmp_path):
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         token = (
-            await client.post(
-                "/auth/login", json={"username": "alice", "password": "pw"}
-            )
+            await client.post("/auth/login", json={"username": "alice", "password": "pw"})
         ).json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
         r = await client.post("/sessions/s1/messages/cancel", headers=headers)
@@ -127,9 +123,7 @@ async def test_retry_turn_id_does_not_duplicate_user_turn(tmp_path, monkeypatch)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         token = (
-            await client.post(
-                "/auth/login", json={"username": "alice", "password": "pw"}
-            )
+            await client.post("/auth/login", json={"username": "alice", "password": "pw"})
         ).json()["access_token"]
         async with client.stream(
             "POST",
@@ -155,9 +149,7 @@ async def test_run_error_is_streamed_and_persisted(tmp_path, monkeypatch):
 
     monkeypatch.setattr(
         "agentbox_api.runtime.resolve_model",
-        lambda provider, name, context_window=None: FunctionModel(
-            stream_function=fail_stream
-        ),
+        lambda provider, name, context_window=None: FunctionModel(stream_function=fail_stream),
     )
     engine, factory = create_engine_and_sessionmaker("sqlite+aiosqlite:///:memory:")
     await init_db(engine)
@@ -166,9 +158,7 @@ async def test_run_error_is_streamed_and_persisted(tmp_path, monkeypatch):
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         token = (
-            await client.post(
-                "/auth/login", json={"username": "alice", "password": "pw"}
-            )
+            await client.post("/auth/login", json={"username": "alice", "password": "pw"})
         ).json()["access_token"]
         async with client.stream(
             "POST",

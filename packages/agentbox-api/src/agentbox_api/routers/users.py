@@ -99,8 +99,8 @@ async def create_user(
     """
     async with request.app.state.session_factory() as s:
         existing = (
-            await s.execute(select(User).where(User.username == body.username))
-        ).scalars().first()
+            (await s.execute(select(User).where(User.username == body.username))).scalars().first()
+        )
         if existing is not None:
             raise HTTPException(status_code=409, detail="Username already exists")
         user = User(
@@ -160,9 +160,7 @@ async def update_user(
 
 
 @router.get("/{uid}/roles", response_model=list[RoleRead])
-async def get_user_roles(
-    uid: str, request: Request, _=Depends(require_permission("users:manage"))
-):
+async def get_user_roles(uid: str, request: Request, _=Depends(require_permission("users:manage"))):
     """List a user's roles.
 
     Requires the ``users:manage`` permission.
@@ -173,12 +171,10 @@ async def get_user_roles(
     """
     async with request.app.state.session_factory() as s:
         rows = (
-            await s.execute(
-                select(Role)
-                .join(UserRoleLink)
-                .where(UserRoleLink.user_id == uid)
-            )
-        ).scalars().all()
+            (await s.execute(select(Role).join(UserRoleLink).where(UserRoleLink.user_id == uid)))
+            .scalars()
+            .all()
+        )
     return rows
 
 
@@ -203,13 +199,19 @@ async def set_user_roles(
             raise HTTPException(status_code=404, detail="Not found")
         if body.role_ids:
             found = (
-                await s.execute(select(Role.id).where(Role.id.in_(body.role_ids)))  # ty: ignore[missing-attribute]
-            ).scalars().all()
+                (
+                    await s.execute(select(Role.id).where(Role.id.in_(body.role_ids)))  # ty: ignore[missing-attribute]
+                )
+                .scalars()
+                .all()
+            )
             if set(found) != set(body.role_ids):
                 raise HTTPException(status_code=400, detail="Unknown role id")
         existing = (
-            await s.execute(select(UserRoleLink).where(UserRoleLink.user_id == uid))
-        ).scalars().all()
+            (await s.execute(select(UserRoleLink).where(UserRoleLink.user_id == uid)))
+            .scalars()
+            .all()
+        )
         for link in existing:
             await s.delete(link)
         for rid in body.role_ids:
@@ -217,19 +219,15 @@ async def set_user_roles(
         await s.commit()
         logger.info("user roles set user={} count={}", uid, len(body.role_ids))
         rows = (
-            await s.execute(
-                select(Role)
-                .join(UserRoleLink)
-                .where(UserRoleLink.user_id == uid)
-            )
-        ).scalars().all()
+            (await s.execute(select(Role).join(UserRoleLink).where(UserRoleLink.user_id == uid)))
+            .scalars()
+            .all()
+        )
     return rows
 
 
 @router.delete("/{uid}")
-async def delete_user(
-    uid: str, request: Request, _=Depends(require_permission("users:manage"))
-):
+async def delete_user(uid: str, request: Request, _=Depends(require_permission("users:manage"))):
     """Delete a user with its role links and API keys.
 
     Requires the ``users:manage`` permission. Deleting a missing user is a no-op.
@@ -241,15 +239,13 @@ async def delete_user(
         user = (await s.execute(select(User).where(User.id == uid))).scalars().first()
         if user is not None:
             links = (
-                await s.execute(
-                    select(UserRoleLink).where(UserRoleLink.user_id == uid)
-                )
-            ).scalars().all()
+                (await s.execute(select(UserRoleLink).where(UserRoleLink.user_id == uid)))
+                .scalars()
+                .all()
+            )
             for link in links:
                 await s.delete(link)
-            keys = (
-                await s.execute(select(ApiKey).where(ApiKey.user_id == uid))
-            ).scalars().all()
+            keys = (await s.execute(select(ApiKey).where(ApiKey.user_id == uid))).scalars().all()
             for key in keys:
                 await s.delete(key)
             await s.delete(user)

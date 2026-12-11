@@ -35,9 +35,7 @@ async def test_note_write_returns_immediately_and_analyses(tmp_path):
     started = time.monotonic()
     service.note_write("s1", str(tmp_path), str(path))
     assert time.monotonic() - started < 0.05
-    snapshot = await service.refresh(
-        "s1", str(tmp_path), str(path), timeout=5.0
-    )
+    snapshot = await service.refresh("s1", str(tmp_path), str(path), timeout=5.0)
     assert snapshot.state == "ready"
     assert snapshot.diagnostics[0]["message"] == "fake pull error"
     await service.shutdown()
@@ -138,9 +136,7 @@ async def test_unavailable_server_produces_error_snapshot(tmp_path):
     path = tmp_path / "a.py"
     path.write_text("x = 1", encoding="utf-8")
     service.note_write("s1", str(tmp_path), str(path))
-    snapshot = await service.refresh(
-        "s1", str(tmp_path), str(path), timeout=2.0
-    )
+    snapshot = await service.refresh("s1", str(tmp_path), str(path), timeout=2.0)
     assert snapshot.state == "error"
     await service.shutdown()
     await manager.shutdown()

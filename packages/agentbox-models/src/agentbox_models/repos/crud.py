@@ -56,8 +56,10 @@ class Repository(Generic[T]):
         """
         async with self._factory() as s:
             return (
-                await s.execute(select(self.model).where(getattr(self.model, "id") == id))
-            ).scalars().first()
+                (await s.execute(select(self.model).where(getattr(self.model, "id") == id)))
+                .scalars()
+                .first()
+            )
 
     async def list(self) -> list[T]:
         """Return every row in the table.
@@ -78,8 +80,10 @@ class Repository(Generic[T]):
         """
         async with self._factory() as s:
             row = (
-                await s.execute(select(self.model).where(getattr(self.model, "id") == id))
-            ).scalars().first()
+                (await s.execute(select(self.model).where(getattr(self.model, "id") == id)))
+                .scalars()
+                .first()
+            )
             if row is not None:
                 await s.delete(row)
                 await s.commit()

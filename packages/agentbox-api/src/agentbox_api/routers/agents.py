@@ -98,9 +98,7 @@ def _validate_mcp_item(item: dict) -> None:
     if not isinstance(passthrough, list) or not all(
         isinstance(name, str) and _ENV_NAME.match(name) for name in passthrough
     ):
-        raise ValueError(
-            "MCP env_passthrough entries must be valid environment variable names"
-        )
+        raise ValueError("MCP env_passthrough entries must be valid environment variable names")
 
 
 def _to_spec(body: AgentCreate) -> AgentSpec:
@@ -123,15 +121,11 @@ def _to_spec(body: AgentCreate) -> AgentSpec:
         plugin = str(item.get("plugin") or "").strip()
         server = str(item.get("server") or "").strip()
         if not plugin or not server:
-            raise ValueError(
-                "Plugin MCP bindings require plugin and server"
-            )
+            raise ValueError("Plugin MCP bindings require plugin and server")
         project_id = item.get("project_id") or None
         key = (project_id, plugin, server)
         if key in plugin_seen:
-            raise ValueError(
-                f"Duplicate plugin MCP server: {plugin}:{server}"
-            )
+            raise ValueError(f"Duplicate plugin MCP server: {plugin}:{server}")
         plugin_seen.add(key)
         plugin_bindings.append(
             PluginMcpBinding(
@@ -153,25 +147,19 @@ def _to_spec(body: AgentCreate) -> AgentSpec:
     )
 
 
-async def _validate_plugin_bindings(
-    request: Request, spec: AgentSpec
-) -> None:
+async def _validate_plugin_bindings(request: Request, spec: AgentSpec) -> None:
     if not spec.plugin_mcp_bindings:
         return
     settings = request.app.state.settings
     factory = request.app.state.session_factory
-    service = PluginService(
-        factory, settings.plugins_user_dir, settings.plugins_data_dir
-    )
+    service = PluginService(factory, settings.plugins_user_dir, settings.plugins_data_dir)
     for binding in spec.plugin_mcp_bindings:
         project_root = "."
         if binding.project_id is not None:
             async with factory() as s:
                 project = await s.get(Project, binding.project_id)
             if project is None:
-                raise ValueError(
-                    f"Unknown project for plugin MCP binding: {binding.project_id}"
-                )
+                raise ValueError(f"Unknown project for plugin MCP binding: {binding.project_id}")
             project_root = project.path
         resolved = await service.resolve_mcp(
             binding.plugin,
@@ -181,8 +169,7 @@ async def _validate_plugin_bindings(
         )
         if resolved is None:
             raise ValueError(
-                "Unknown or disabled plugin MCP server: "
-                f"{binding.plugin}:{binding.server}"
+                f"Unknown or disabled plugin MCP server: {binding.plugin}:{binding.server}"
             )
 
 
@@ -282,9 +269,7 @@ async def get_agent(name: str, request: Request, _=Depends(require_permission("a
 
 
 @router.delete("/{name}")
-async def delete_agent(
-    name: str, request: Request, _=Depends(require_permission("agents:delete"))
-):
+async def delete_agent(name: str, request: Request, _=Depends(require_permission("agents:delete"))):
     """Delete an agent configuration with its stored avatar and card.
 
     Requires the ``agents:delete`` permission. Deleting an unknown name is a
@@ -298,9 +283,7 @@ async def delete_agent(
     media_store = request.app.state.media_store
     paths: list[str] = []
     async with factory() as s:
-        agent = (
-            await s.execute(select(Agent).where(Agent.name == name))
-        ).scalars().first()
+        agent = (await s.execute(select(Agent).where(Agent.name == name))).scalars().first()
         if agent is None:
             return {"ok": True}
         media_rows = []
@@ -309,8 +292,10 @@ async def delete_agent(
             if avatar is not None:
                 media_rows.append(avatar)
         card = (
-            await s.execute(select(AgentCard).where(AgentCard.agent_id == agent.id))
-        ).scalars().first()
+            (await s.execute(select(AgentCard).where(AgentCard.agent_id == agent.id)))
+            .scalars()
+            .first()
+        )
         if card is not None and card.file_id:
             card_media = await s.get(MediaFile, card.file_id)
             if card_media is not None:
@@ -325,9 +310,7 @@ async def delete_agent(
         except IntegrityError:
             await s.rollback()
             # Foreign-key references (for example session history) block delete.
-            raise HTTPException(
-                status_code=409, detail="Agent is still referenced"
-            ) from None
+            raise HTTPException(status_code=409, detail="Agent is still referenced") from None
     for path in paths:
         media_store.delete(path)
     logger.info("agent deleted agent={}", name)
@@ -348,16 +331,10 @@ async def get_avatar(name: str, request: Request):
     factory = request.app.state.session_factory
     media_store = request.app.state.media_store
     async with factory() as s:
-        agent = (
-            await s.execute(select(Agent).where(Agent.name == name))
-        ).scalars().first()
+        agent = (await s.execute(select(Agent).where(Agent.name == name))).scalars().first()
         if agent is None:
             raise HTTPException(status_code=404, detail="Not found")
-        media_file = (
-            await s.get(MediaFile, agent.avatar_file_id)
-            if agent.avatar_file_id
-            else None
-        )
+        media_file = await s.get(MediaFile, agent.avatar_file_id) if agent.avatar_file_id else None
     if media_file is not None:
         try:
             data = media_store.read(media_file.storage_path)
@@ -417,23 +394,15 @@ async def upload_avatar(
 
     factory = request.app.state.session_factory
     media_store = request.app.state.media_store
-    stored = media_store.save(
-        normalized, category="avatars", media_type="image/png", suffix=".png"
-    )
+    stored = media_store.save(normalized, category="avatars", media_type="image/png", suffix=".png")
     media_id = uuid.uuid4().hex
     old_path: str | None = None
     try:
         async with factory() as s:
-            agent = (
-                await s.execute(select(Agent).where(Agent.name == name))
-            ).scalars().first()
+            agent = (await s.execute(select(Agent).where(Agent.name == name))).scalars().first()
             if agent is None:
                 raise HTTPException(status_code=404, detail="Not found")
-            old = (
-                await s.get(MediaFile, agent.avatar_file_id)
-                if agent.avatar_file_id
-                else None
-            )
+            old = await s.get(MediaFile, agent.avatar_file_id) if agent.avatar_file_id else None
             old_path = old.storage_path if old is not None else None
             s.add(
                 MediaFile(
@@ -477,16 +446,10 @@ async def reset_avatar(
     media_store = request.app.state.media_store
     old_path: str | None = None
     async with factory() as s:
-        agent = (
-            await s.execute(select(Agent).where(Agent.name == name))
-        ).scalars().first()
+        agent = (await s.execute(select(Agent).where(Agent.name == name))).scalars().first()
         if agent is None:
             raise HTTPException(status_code=404, detail="Not found")
-        old = (
-            await s.get(MediaFile, agent.avatar_file_id)
-            if agent.avatar_file_id
-            else None
-        )
+        old = await s.get(MediaFile, agent.avatar_file_id) if agent.avatar_file_id else None
         old_path = old.storage_path if old is not None else None
         agent.avatar_file_id = None
         s.add(agent)
@@ -501,9 +464,7 @@ async def reset_avatar(
 
 
 @router.get("/{name}/card")
-async def get_agent_card(
-    name: str, request: Request, _=Depends(require_permission("agents:read"))
-):
+async def get_agent_card(name: str, request: Request, _=Depends(require_permission("agents:read"))):
     """Return an agent's A2A agent card.
 
     Requires the ``agents:read`` permission.
@@ -513,19 +474,15 @@ async def get_agent_card(
     """
     media_store = request.app.state.media_store
     async with request.app.state.session_factory() as s:
-        agent = (
-            await s.execute(select(Agent).where(Agent.name == name))
-        ).scalars().first()
+        agent = (await s.execute(select(Agent).where(Agent.name == name))).scalars().first()
         if agent is None:
             raise HTTPException(status_code=404, detail="Agent not found")
         row = (
-            await s.execute(select(AgentCard).where(AgentCard.agent_id == agent.id))
-        ).scalars().first()
-        media = (
-            await s.get(MediaFile, row.file_id)
-            if row is not None and row.file_id
-            else None
+            (await s.execute(select(AgentCard).where(AgentCard.agent_id == agent.id)))
+            .scalars()
+            .first()
         )
+        media = await s.get(MediaFile, row.file_id) if row is not None and row.file_id else None
     if row is None or media is None:
         raise HTTPException(status_code=404, detail="No agent card")
     try:
@@ -567,21 +524,15 @@ async def set_agent_card(
     old_path: str | None = None
     try:
         async with factory() as s:
-            agent = (
-                await s.execute(select(Agent).where(Agent.name == name))
-            ).scalars().first()
+            agent = (await s.execute(select(Agent).where(Agent.name == name))).scalars().first()
             if agent is None:
                 raise HTTPException(status_code=404, detail="Agent not found")
             row = (
-                await s.execute(
-                    select(AgentCard).where(AgentCard.agent_id == agent.id)
-                )
-            ).scalars().first()
-            old = (
-                await s.get(MediaFile, row.file_id)
-                if row is not None and row.file_id
-                else None
+                (await s.execute(select(AgentCard).where(AgentCard.agent_id == agent.id)))
+                .scalars()
+                .first()
             )
+            old = await s.get(MediaFile, row.file_id) if row is not None and row.file_id else None
             old_path = old.storage_path if old is not None else None
             s.add(
                 MediaFile(
@@ -633,21 +584,15 @@ async def delete_agent_card(
     media_store = request.app.state.media_store
     old_path: str | None = None
     async with request.app.state.session_factory() as s:
-        agent = (
-            await s.execute(select(Agent).where(Agent.name == name))
-        ).scalars().first()
+        agent = (await s.execute(select(Agent).where(Agent.name == name))).scalars().first()
         if agent is not None:
             row = (
-                await s.execute(
-                    select(AgentCard).where(AgentCard.agent_id == agent.id)
-                )
-            ).scalars().first()
+                (await s.execute(select(AgentCard).where(AgentCard.agent_id == agent.id)))
+                .scalars()
+                .first()
+            )
             if row is not None:
-                old = (
-                    await s.get(MediaFile, row.file_id)
-                    if row.file_id
-                    else None
-                )
+                old = await s.get(MediaFile, row.file_id) if row.file_id else None
                 old_path = old.storage_path if old is not None else None
                 await s.delete(row)
                 await s.flush()
@@ -657,4 +602,3 @@ async def delete_agent_card(
     if old_path is not None:
         media_store.delete(old_path)
     return {"ok": True}
-

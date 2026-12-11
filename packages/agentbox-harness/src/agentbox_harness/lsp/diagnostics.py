@@ -18,6 +18,9 @@ from agentbox_harness.lsp.manager import LspManager, get_lsp_manager
 from agentbox_harness.lsp.stacks import language_for
 from agentbox_harness.session import Session
 
+# Tools whose file writes refresh diagnostics for the session.
+WRITE_TOOLS = {"write_file", "append_file", "edit_file"}
+
 
 @dataclass(frozen=True)
 class DiagnosticsSnapshot:
@@ -96,9 +99,7 @@ def _keep(diagnostic: dict, severity: str) -> bool:
     return True
 
 
-def format_snapshot(
-    snapshot: DiagnosticsSnapshot, severity: str = "error", limit: int = 20
-) -> str:
+def format_snapshot(snapshot: DiagnosticsSnapshot, severity: str = "error", limit: int = 20) -> str:
     """Render one file's diagnostics as a bounded text block.
 
     Args:
@@ -207,18 +208,10 @@ class DiagnosticsService:
             settings: Settings object exposing optional ``lsp_*`` attributes.
         """
         self.mode = getattr(settings, "lsp_mode", "auto")
-        self.enabled = bool(
-            getattr(settings, "lsp_enabled", True) and self.mode != "off"
-        )
-        self.max_wait = getattr(
-            settings, "lsp_diagnostics_timeout", self.max_wait
-        )
-        self.session_limit = getattr(
-            settings, "lsp_session_snapshot_limit", self.session_limit
-        )
-        self.warm_on_start = bool(
-            getattr(settings, "lsp_warm_on_start", self.warm_on_start)
-        )
+        self.enabled = bool(getattr(settings, "lsp_enabled", True) and self.mode != "off")
+        self.max_wait = getattr(settings, "lsp_diagnostics_timeout", self.max_wait)
+        self.session_limit = getattr(settings, "lsp_session_snapshot_limit", self.session_limit)
+        self.warm_on_start = bool(getattr(settings, "lsp_warm_on_start", self.warm_on_start))
 
     def note_write(self, session_id: str, project_root: str, path: str) -> None:
         """Record a file write and enqueue automatic analysis in auto mode.
@@ -273,9 +266,7 @@ class DiagnosticsService:
         self._wake.set()
         self._ensure_worker()
         try:
-            return await asyncio.wait_for(
-                future, timeout if timeout is not None else self.max_wait
-            )
+            return await asyncio.wait_for(future, timeout if timeout is not None else self.max_wait)
         except TimeoutError:
             snapshot = self._snapshots.get(target)
             if snapshot is None:
@@ -288,9 +279,7 @@ class DiagnosticsService:
                     updated_at=time.time(),
                 )
             else:
-                snapshot = replace(
-                    snapshot, state="timeout", updated_at=time.time()
-                )
+                snapshot = replace(snapshot, state="timeout", updated_at=time.time())
             self._snapshots[target] = snapshot
             return snapshot
 
@@ -315,11 +304,7 @@ class DiagnosticsService:
             Up to ``session_limit`` snapshots for touched paths.
         """
         paths = list(self._touched.get(session_id, ()))[: self.session_limit]
-        return [
-            self._snapshots[path]
-            for path in paths
-            if path in self._snapshots
-        ]
+        return [self._snapshots[path] for path in paths if path in self._snapshots]
 
     def project_snapshot(self, project_root: str) -> list[DiagnosticsSnapshot]:
         """Return snapshots for every analyzed file under a project root.
@@ -354,15 +339,9 @@ class DiagnosticsService:
         included: list[tuple[str, list[dict]]] = []
         for path in self._touched.get(session_id, ()):
             snapshot = self._snapshots.get(path)
-            if (
-                snapshot is None
-                or snapshot.state != "ready"
-                or not snapshot.errors
-            ):
+            if snapshot is None or snapshot.state != "ready" or not snapshot.errors:
                 continue
-            if snapshot.generation <= self._delivered.get(
-                (session_id, path), -1
-            ):
+            if snapshot.generation <= self._delivered.get((session_id, path), -1):
                 continue
             included.append((snapshot.path, snapshot.errors))
             if len(included) >= 5:
@@ -377,13 +356,10 @@ class DiagnosticsService:
             for diagnostic in errors[:3]:
                 line, column = _position(diagnostic)
                 lines.append(
-                    f"- {path}:{line}:{column} "
-                    f"{diagnostic.get('message', '')}{_source(diagnostic)}"
+                    f"- {path}:{line}:{column} {diagnostic.get('message', '')}{_source(diagnostic)}"
                 )
             snapshot = self._snapshots[pathlib.Path(path)]
-            self._delivered[(session_id, pathlib.Path(path))] = (
-                snapshot.generation
-            )
+            self._delivered[(session_id, pathlib.Path(path))] = snapshot.generation
         lines.append("Call lsp_diagnostics for full details.")
         lines.append("</lsp_diagnostics>")
         return "\n".join(lines)
@@ -415,34 +391,24 @@ class DiagnosticsService:
                 updated_at=time.time(),
                 error=error,
             )
-        return replace(
-            previous, state=state, updated_at=time.time(), error=error
-        )
+        return replace(previous, state=state, updated_at=time.time(), error=error)
 
     async def _process(self, job: _Job) -> None:
         target = pathlib.Path(job.path)
         self._analysis_count += 1
         try:
-            resolved = await self.manager.server_for_path(
-                job.project_root, job.path
-            )
+            resolved = await self.manager.server_for_path(job.project_root, job.path)
             if resolved is None:
-                snapshot = self._base_snapshot(
-                    job, "error", "LSP server unavailable"
-                )
+                snapshot = self._base_snapshot(job, "error", "LSP server unavailable")
             else:
                 stack, root, server = resolved
                 language = language_for(stack, job.path)
                 if language is None:
-                    snapshot = self._base_snapshot(
-                        job, "error", "Unsupported language"
-                    )
+                    snapshot = self._base_snapshot(job, "error", "Unsupported language")
                 else:
                     # Sync before requesting diagnostics so the server analyzes
                     # the on-disk text and returns the generation matching it.
-                    generation = await server.sync_document(
-                        job.path, language, save=stack.save
-                    )
+                    generation = await server.sync_document(job.path, language, save=stack.save)
                     diagnostics = await server.diagnostics(job.path)
                     snapshot = DiagnosticsSnapshot(
                         job.path,
@@ -454,13 +420,9 @@ class DiagnosticsService:
                         time.time(),
                     )
         except TimeoutError:
-            snapshot = self._base_snapshot(
-                job, "timeout", "LSP analysis timed out"
-            )
+            snapshot = self._base_snapshot(job, "timeout", "LSP analysis timed out")
         except Exception as exc:
-            logger.exception(
-                "lsp diagnostics job failed path={}", job.path
-            )
+            logger.exception("lsp diagnostics job failed path={}", job.path)
             snapshot = self._base_snapshot(job, "error", str(exc))
         self._snapshots[target] = snapshot
         future = self._inflight.pop(target, None)
@@ -477,9 +439,7 @@ class DiagnosticsService:
         for future in self._inflight.values():
             if not future.done():
                 future.set_result(
-                    DiagnosticsSnapshot(
-                        "", "", "", 0, "error", error="service stopped"
-                    )
+                    DiagnosticsSnapshot("", "", "", 0, "error", error="service stopped")
                 )
         self._inflight.clear()
 
@@ -532,7 +492,6 @@ def make_lsp_notify_hook(service, session_id: str | None, project_root: str):
         An async hook that always returns ``None``.
     """
     from agentbox_harness.capabilities import ToolHookContext
-    from agentbox_harness.lsp.hooks import WRITE_TOOLS
 
     async def hook(ctx: ToolHookContext) -> str | None:
         if ctx.tool_name not in WRITE_TOOLS or not session_id:
@@ -546,9 +505,7 @@ def make_lsp_notify_hook(service, session_id: str | None, project_root: str):
     return hook
 
 
-def make_lsp_diagnostics_tool(
-    service: DiagnosticsService, session_id: str, project_root: str
-):
+def make_lsp_diagnostics_tool(service: DiagnosticsService, session_id: str, project_root: str):
     """Build the ``lsp_diagnostics`` tool bound to a session and project.
 
     Args:
@@ -579,17 +536,11 @@ def make_lsp_diagnostics_tool(
             return "severity must be error, warning, or all"
         if path:
             candidate = pathlib.Path(path)
-            target = (
-                candidate if candidate.is_absolute() else root / candidate
-            ).resolve()
+            target = (candidate if candidate.is_absolute() else root / candidate).resolve()
             if target != root and root not in target.parents:
                 return "path is outside the project"
-            snapshot = await service.refresh(
-                session_id, project_root, str(target)
-            )
+            snapshot = await service.refresh(session_id, project_root, str(target))
             return format_snapshot(snapshot, severity, limit)
-        return format_project(
-            service.snapshots_for_session(session_id), severity, limit
-        )
+        return format_project(service.snapshots_for_session(session_id), severity, limit)
 
     return lsp_diagnostics

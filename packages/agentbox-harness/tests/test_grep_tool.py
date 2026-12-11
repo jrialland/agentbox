@@ -7,9 +7,7 @@ from agentbox_harness.tools.grep import GrepOptions, run_grep
 
 
 def options(root: pathlib.Path, pattern: str, **kwargs) -> GrepOptions:
-    return replace(
-        GrepOptions(pattern=pattern, root=root, project_root=root), **kwargs
-    )
+    return replace(GrepOptions(pattern=pattern, root=root, project_root=root), **kwargs)
 
 
 def test_finds_matches_with_path_line_and_column(tmp_path: pathlib.Path):
@@ -53,9 +51,7 @@ def test_include_exclude_and_default_excludes(tmp_path: pathlib.Path):
 
 
 def test_context_lines_merge_and_long_lines_truncate(tmp_path: pathlib.Path):
-    (tmp_path / "a.txt").write_text(
-        "one\nmatch\ntwo\n" + ("x" * 400) + "\n", encoding="utf-8"
-    )
+    (tmp_path / "a.txt").write_text("one\nmatch\ntwo\n" + ("x" * 400) + "\n", encoding="utf-8")
     out = run_grep(options(tmp_path, "match", context_lines=2, max_line_chars=40))
     assert "a.txt-1-one" in out
     assert "a.txt:2:1:match" in out

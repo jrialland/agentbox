@@ -14,9 +14,7 @@ async def test_prepare_agent_exposes_lsp_diagnostics_tool(tmp_path):
     worker.enabled = True
     diagnostics.mode = "auto"
     diagnostics.enabled = True
-    engine, factory = create_engine_and_sessionmaker(
-        "sqlite+aiosqlite:///:memory:"
-    )
+    engine, factory = create_engine_and_sessionmaker("sqlite+aiosqlite:///:memory:")
     await init_db(engine)
     try:
         async with factory() as s:
@@ -42,14 +40,10 @@ async def test_prepare_agent_exposes_lsp_diagnostics_tool(tmp_path):
             session_id="s1",
         )
         bindings = {
-            binding.name
-            for binding in prepared.spec.tool_bindings
-            if hasattr(binding, "name")
+            binding.name for binding in prepared.spec.tool_bindings if hasattr(binding, "name")
         }
         assert "lsp_diagnostics" in bindings
-        tools = prepared.registry.select_tools(
-            Mode(name="ask", flags={"write": False})
-        )
+        tools = prepared.registry.select_tools(Mode(name="ask", flags={"write": False}))
         names = {tool.__name__ for tool in tools}  # ty: ignore[missing-attribute]
         assert "lsp_diagnostics" in names
     finally:

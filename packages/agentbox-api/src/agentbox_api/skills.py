@@ -105,9 +105,7 @@ def discover_skills(
     scopes = {
         "builtin": _scan(_BUILTIN, "builtin"),
         "user": _scan(pathlib.Path(user_dir).expanduser(), "user"),
-        "project": _scan(
-            pathlib.Path(project_root) / ".agents" / "skills", "project"
-        ),
+        "project": _scan(pathlib.Path(project_root) / ".agents" / "skills", "project"),
     }
     merged: dict[str, Skill] = {}
     for scope in ("builtin", "user", "project"):
@@ -140,12 +138,8 @@ def catalog_instructions(skills: list[Skill]) -> str:
     if regular:
         blocks.append(to_prompt([s.location.parent for s in regular]))
     if plugin:
-        lines = [
-            "Plugin-provided skills (activate by their full namespaced name):"
-        ]
-        lines.extend(
-            f"- {s.name} — {s.description}" for s in plugin
-        )
+        lines = ["Plugin-provided skills (activate by their full namespaced name):"]
+        lines.extend(f"- {s.name} — {s.description}" for s in plugin)
         blocks.append("\n".join(lines))
     return (
         "The following skills provide specialized instructions for specific tasks. "
@@ -224,9 +218,7 @@ def make_activate_tool(skills: list[Skill]) -> Callable:
         skill = by_name.get(name)
         if skill is None:
             logger.warning("unknown skill name={}", name)
-            return (
-                f"Unknown skill: {name}. Available: {', '.join(sorted(by_name))}"
-            )
+            return f"Unknown skill: {name}. Available: {', '.join(sorted(by_name))}"
         logger.info("skill activated name={}", name)
         return render_skill(skill)
 
@@ -252,9 +244,7 @@ class PreparedAgent:
     tool_hooks: list[ToolHook] = field(default_factory=list)
 
 
-def _resolve_extra_roots(
-    project_root: str, extra_roots: list[str] | None
-) -> list[pathlib.Path]:
+def _resolve_extra_roots(project_root: str, extra_roots: list[str] | None) -> list[pathlib.Path]:
     root = pathlib.Path(project_root).expanduser().resolve()
     resolved: list[pathlib.Path] = []
     seen: set[pathlib.Path] = set()
@@ -325,12 +315,8 @@ async def prepare_agent(
     plugin_hooks: AbstractCapability | None = None
     plugin_service: PluginService | None = None
     if plugins_user_dir and plugins_data_dir:
-        plugin_service = PluginService(
-            factory, plugins_user_dir, plugins_data_dir
-        )
-        enabled_plugins = await plugin_service.enabled_plugins(
-            project_id, project_root
-        )
+        plugin_service = PluginService(factory, plugins_user_dir, plugins_data_dir)
+        enabled_plugins = await plugin_service.enabled_plugins(project_id, project_root)
         plugin_skills = [
             Skill(
                 name=item.scoped_name,
@@ -391,9 +377,7 @@ async def prepare_agent(
             if isinstance(binding, McpToolBinding) and binding.id
         }
         for reference in spec.plugin_mcp_bindings:
-            if reference.project_id is not None and (
-                reference.project_id != project_id
-            ):
+            if reference.project_id is not None and (reference.project_id != project_id):
                 continue
             resolved = await plugin_service.resolve_mcp(
                 reference.plugin,
@@ -446,21 +430,15 @@ async def prepare_agent(
         asyncio.create_task(manager.warm(project_root))
     if session_id:
         existing = {
-            binding.name
-            for binding in spec.tool_bindings
-            if isinstance(binding, NativeToolBinding)
+            binding.name for binding in spec.tool_bindings if isinstance(binding, NativeToolBinding)
         }
         additions = [
-            NativeToolBinding(name=name)
-            for name in PLAN_TOOL_NAMES
-            if name not in existing
+            NativeToolBinding(name=name) for name in PLAN_TOOL_NAMES if name not in existing
         ]
         if lsp_active and "lsp_diagnostics" not in existing:
             additions.append(NativeToolBinding(name="lsp_diagnostics"))
         if additions:
-            spec = spec.model_copy(
-                update={"tool_bindings": [*spec.tool_bindings, *additions]}
-            )
+            spec = spec.model_copy(update={"tool_bindings": [*spec.tool_bindings, *additions]})
     extra_tools = {"activate_skill": make_activate_tool(skills)} if skills else {}
     if session_id:
         extra_tools.update(make_plan_tools(factory, session_id))
@@ -486,20 +464,14 @@ async def prepare_agent(
         extra_write_roots=resolved_extra,
     )
     native_names = {
-        binding.name
-        for binding in spec.tool_bindings
-        if isinstance(binding, NativeToolBinding)
+        binding.name for binding in spec.tool_bindings if isinstance(binding, NativeToolBinding)
     }
     if session_id and native_names & set(TERMINAL_TOOL_NAMES):
         additions = [
-            NativeToolBinding(name=name)
-            for name in TERMINAL_TOOL_NAMES
-            if name not in native_names
+            NativeToolBinding(name=name) for name in TERMINAL_TOOL_NAMES if name not in native_names
         ]
         if additions:
-            spec = spec.model_copy(
-                update={"tool_bindings": [*spec.tool_bindings, *additions]}
-            )
+            spec = spec.model_copy(update={"tool_bindings": [*spec.tool_bindings, *additions]})
         terminal_tools = make_terminal_tools(
             get_job_manager(),
             session_id,

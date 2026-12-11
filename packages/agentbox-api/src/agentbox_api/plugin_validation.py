@@ -48,9 +48,7 @@ def expand(value: str, root: pathlib.Path, data_root: pathlib.Path) -> str:
     Returns:
         The string with placeholders replaced.
     """
-    return value.replace("${PLUGIN_ROOT}", str(root)).replace(
-        "${PLUGIN_DATA}", str(data_root)
-    )
+    return value.replace("${PLUGIN_ROOT}", str(root)).replace("${PLUGIN_DATA}", str(data_root))
 
 
 def resolve_cwd(value: str, root: pathlib.Path, data_root: pathlib.Path) -> str:

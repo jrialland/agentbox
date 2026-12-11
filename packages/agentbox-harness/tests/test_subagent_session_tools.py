@@ -32,9 +32,7 @@ class FakeRunner:
         return "waited"
 
     async def wait_many(self, parent_session_id, subagent_session_ids, mode, timeout):
-        self.calls.append(
-            ("wait_many", parent_session_id, subagent_session_ids, mode, timeout)
-        )
+        self.calls.append(("wait_many", parent_session_id, subagent_session_ids, mode, timeout))
         return "waited any"
 
 
@@ -50,10 +48,7 @@ async def test_tools_use_subagent_session_names_and_validate_task():
     assert await tools["get_subagent_session"]("child-1") == "child"
     assert await tools["cancel_subagent_session"]("child-1") == "cancelled"
     assert await tools["wait_subagent_session"]("child-1", 5) == "waited"
-    assert (
-        await tools["wait_subagent_sessions"](["child-1"], "any", 5)
-        == "waited any"
-    )
+    assert await tools["wait_subagent_sessions"](["child-1"], "any", 5) == "waited any"
 
 
 def test_bundle_is_write_mode_only_and_needs_runner_and_session():

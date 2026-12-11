@@ -48,9 +48,7 @@ def _write_plugin(root: pathlib.Path) -> pathlib.Path:
 
 
 async def _setup(tmp_path):
-    engine, factory = create_engine_and_sessionmaker(
-        "sqlite+aiosqlite:///:memory:"
-    )
+    engine, factory = create_engine_and_sessionmaker("sqlite+aiosqlite:///:memory:")
     await init_db(engine)
     project = tmp_path / "project"
     project.mkdir()
@@ -104,12 +102,8 @@ async def test_prepare_agent_resolves_global_plugin_mcp(tmp_path):
     engine, factory, project = await _setup(tmp_path)
     plugin = _write_plugin(tmp_path / "user")
     try:
-        service = PluginService(
-            factory, str(tmp_path / "user"), str(tmp_path / "data")
-        )
-        await service.set_enabled(
-            "acme-tools", "global", None, True, str(project)
-        )
+        service = PluginService(factory, str(tmp_path / "user"), str(tmp_path / "data"))
+        await service.set_enabled("acme-tools", "global", None, True, str(project))
         await AgentRepository(factory).save(
             _spec(PluginMcpBinding(plugin="acme-tools", server="local"))
         )
@@ -126,14 +120,11 @@ async def test_prepare_agent_resolves_global_plugin_mcp(tmp_path):
         binding = next(
             item
             for item in prepared.spec.tool_bindings
-            if isinstance(item, McpToolBinding)
-            and item.id == "acme-tools:local"
+            if isinstance(item, McpToolBinding) and item.id == "acme-tools:local"
         )
         assert binding.command.endswith("server")
         assert binding.env["PLUGIN_ROOT"] == str(plugin.resolve())
-        assert binding.env["PLUGIN_DATA"] == str(
-            (tmp_path / "data" / "acme-tools").resolve()
-        )
+        assert binding.env["PLUGIN_DATA"] == str((tmp_path / "data" / "acme-tools").resolve())
         assert plugin.resolve() in prepared.plugin_roots
     finally:
         await engine.dispose()
@@ -143,12 +134,8 @@ async def test_mismatched_project_binding_is_skipped(tmp_path):
     engine, factory, project = await _setup(tmp_path)
     _write_plugin(tmp_path / "user")
     try:
-        service = PluginService(
-            factory, str(tmp_path / "user"), str(tmp_path / "data")
-        )
-        await service.set_enabled(
-            "acme-tools", "global", None, True, str(project)
-        )
+        service = PluginService(factory, str(tmp_path / "user"), str(tmp_path / "data"))
+        await service.set_enabled("acme-tools", "global", None, True, str(project))
         await AgentRepository(factory).save(
             _spec(
                 PluginMcpBinding(
@@ -171,8 +158,7 @@ async def test_mismatched_project_binding_is_skipped(tmp_path):
         assert not [
             item
             for item in prepared.spec.tool_bindings
-            if isinstance(item, McpToolBinding)
-            and item.id == "acme-tools:local"
+            if isinstance(item, McpToolBinding) and item.id == "acme-tools:local"
         ]
     finally:
         await engine.dispose()

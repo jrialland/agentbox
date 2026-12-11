@@ -42,9 +42,7 @@ def _write_plugin(root: pathlib.Path, name: str = "acme-tools") -> None:
 
 
 async def _client(tmp_path):
-    engine, factory = create_engine_and_sessionmaker(
-        "sqlite+aiosqlite:///:memory:"
-    )
+    engine, factory = create_engine_and_sessionmaker("sqlite+aiosqlite:///:memory:")
     await init_db(engine)
     project = tmp_path / "project"
     project.mkdir(exist_ok=True)
@@ -69,11 +67,7 @@ async def _client(tmp_path):
         s.add(Role(id="r2", name="reader"))
         for index, name in enumerate(["plugins:read", "plugins:write"]):
             s.add(Permission(id=f"p{index}", name=name))
-            s.add(
-                RolePermissionLink(
-                    role_id="r1", permission_id=f"p{index}"
-                )
-            )
+            s.add(RolePermissionLink(role_id="r1", permission_id=f"p{index}"))
         s.add(Permission(id="p2", name="plugins:read"))
         s.add(RolePermissionLink(role_id="r2", permission_id="p2"))
         s.add(UserRoleLink(user_id="u1", role_id="r1"))
@@ -96,9 +90,7 @@ async def _client(tmp_path):
         engine=engine,
         session_factory=factory,
     )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client
 
 
@@ -137,9 +129,7 @@ async def test_list_enable_and_get_plugin(tmp_path):
         assert enabled.status_code == 200
         assert enabled.json()["enabled"] is True
 
-        detail = await client.get(
-            "/plugins/global/acme-tools?project_id=prj", headers=admin
-        )
+        detail = await client.get("/plugins/global/acme-tools?project_id=prj", headers=admin)
         assert detail.status_code == 200
         assert detail.json()["version"] == "1.0.0"
     finally:
@@ -155,9 +145,7 @@ async def test_project_scope_and_write_permission(tmp_path):
     try:
         admin = await _login(client, "admin")
         listed = await client.get("/plugins?project_id=prj", headers=admin)
-        assert any(
-            item["scope"] == "project" for item in listed.json()
-        )
+        assert any(item["scope"] == "project" for item in listed.json())
         missing_project = await client.put(
             "/plugins/state",
             json={

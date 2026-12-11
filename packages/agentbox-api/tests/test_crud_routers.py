@@ -49,9 +49,7 @@ async def test_providers_create_and_list():
     try:
         token = await _login(client)
         h = {"Authorization": f"Bearer {token}"}
-        r = await client.post(
-            "/providers", json={"name": "openai", "kind": "generic"}, headers=h
-        )
+        r = await client.post("/providers", json={"name": "openai", "kind": "generic"}, headers=h)
         assert r.status_code == 200
         created = r.json()
         assert created["id"]
@@ -110,9 +108,7 @@ async def test_project_update_extra_roots(tmp_path):
     try:
         token = await _login(client)
         h = {"Authorization": f"Bearer {token}"}
-        r = await client.post(
-            "/projects", json={"name": "p", "path": str(tmp_path)}, headers=h
-        )
+        r = await client.post("/projects", json={"name": "p", "path": str(tmp_path)}, headers=h)
         pid = r.json()["id"]
         r = await client.put(
             f"/projects/{pid}",
@@ -152,9 +148,7 @@ async def test_sessions_create_and_list():
             await s.commit()
         token = await _login(client)
         h = {"Authorization": f"Bearer {token}"}
-        r = await client.post(
-            "/sessions", json={"project_id": "prj", "agent_id": "ag"}, headers=h
-        )
+        r = await client.post("/sessions", json={"project_id": "prj", "agent_id": "ag"}, headers=h)
         assert r.status_code == 200
         created = r.json()
         assert created["id"]

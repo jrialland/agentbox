@@ -95,12 +95,8 @@ def prompt_parts(blocks) -> list:
             if text is not None:
                 parts.append(f"[resource {resource.uri}]\n{text}")
             elif blob is not None:
-                media = (
-                    getattr(resource, "mime_type", None) or "application/octet-stream"
-                )
-                parts.append(
-                    BinaryContent(data=base64.b64decode(blob), media_type=media)
-                )
+                media = getattr(resource, "mime_type", None) or "application/octet-stream"
+                parts.append(BinaryContent(data=base64.b64decode(blob), media_type=media))
             else:
                 raise ValueError("invalid embedded resource")
         else:
@@ -191,10 +187,10 @@ def _modes(spec, current: str) -> s.SessionModeState:
 async def _latest_leaf(factory, session_id: str):
     async with factory() as db:
         turns = (
-            await db.execute(
-                select(TurnRow).where(TurnRow.session_id == session_id)
-            )
-        ).scalars().all()
+            (await db.execute(select(TurnRow).where(TurnRow.session_id == session_id)))
+            .scalars()
+            .all()
+        )
     turns = sorted(turns, key=lambda t: t.created_at)
     if not turns:
         return None
@@ -256,9 +252,7 @@ class AgentboxAcpAgent:
         Returns:
             The initialize response echoing the negotiated protocol version.
         """
-        self._client_capabilities = AcpClientCapabilities.from_sdk(
-            client_capabilities
-        )
+        self._client_capabilities = AcpClientCapabilities.from_sdk(client_capabilities)
         return s.InitializeResponse(
             protocol_version=PROTOCOL_VERSION,
             agent_capabilities=s.AgentCapabilities(
@@ -277,9 +271,7 @@ class AgentboxAcpAgent:
             agent_info=s.Implementation(name="agentbox", version="0.1.0"),
         )
 
-    async def new_session(
-        self, cwd, additional_directories=None, mcp_servers=None, **kwargs
-    ):
+    async def new_session(self, cwd, additional_directories=None, mcp_servers=None, **kwargs):
         """Create and persist a new ACP session for the configured agent.
 
         Called by an external ACP client. The working directory becomes the
@@ -300,11 +292,9 @@ class AgentboxAcpAgent:
         session_id = uuid.uuid4().hex
         async with self._factory() as db:
             project = (
-                await db.execute(select(Project).where(Project.path == cwd))
-            ).scalars().first()
-            extra_roots = (
-                await load_extra_roots(db, project.id) if project is not None else []
+                (await db.execute(select(Project).where(Project.path == cwd))).scalars().first()
             )
+            extra_roots = await load_extra_roots(db, project.id) if project is not None else []
         prepared = await prepare_agent(
             self._factory,
             self._agent_name,
@@ -317,9 +307,7 @@ class AgentboxAcpAgent:
             web_config=web_config_from_settings(self._settings),
             extra_roots=extra_roots or None,
             compaction=compaction_config_from_settings(self._settings),
-            context_editing=context_editing_config_from_settings(
-                self._settings
-            ),
+            context_editing=context_editing_config_from_settings(self._settings),
             project_id=project.id if project is not None else None,
             plugins_user_dir=self._settings.plugins_user_dir,
             plugins_data_dir=self._settings.plugins_data_dir,
@@ -335,11 +323,7 @@ class AgentboxAcpAgent:
                     owner_id=owner,
                 )
                 db.add(project)
-            db.add(
-                SessionRow(
-                    id=session_id, project_id=project.id, agent_id=runtime.agent_id
-                )
-            )
+            db.add(SessionRow(id=session_id, project_id=project.id, agent_id=runtime.agent_id))
             await db.commit()
             project_id = project.id
         client_tools = None
@@ -353,14 +337,19 @@ class AgentboxAcpAgent:
                 extra_roots=extra_roots,
                 capabilities=self._client_capabilities,
             )
-            install_acp_client_tools(
-                prepared.registry, prepared.spec, client_tools
-            )
+            install_acp_client_tools(prepared.registry, prepared.spec, client_tools)
         spec = self._with_servers(prepared.spec, mcp_servers)
         mode = _default_mode(spec)
         self._sessions[session_id] = AcpSession(
-            session_id, cwd, project_id, runtime.agent_id, spec, runtime.model,
-            prepared.registry, mode, prepared.subagent_session_runner,
+            session_id,
+            cwd,
+            project_id,
+            runtime.agent_id,
+            spec,
+            runtime.model,
+            prepared.registry,
+            mode,
+            prepared.subagent_session_runner,
             extra_roots=extra_roots,
             plugin_roots=[str(path) for path in prepared.plugin_roots],
             plugin_hooks=prepared.plugin_hooks,
@@ -417,9 +406,7 @@ class AgentboxAcpAgent:
             compaction=compaction_config_from_settings(self._settings),
             subagent_session_runner=sess.subagent_session_runner,
             reminders=lsp_reminders(),
-            context_editing=context_editing_config_from_settings(
-                self._settings
-            ),
+            context_editing=context_editing_config_from_settings(self._settings),
             plugin_hooks=sess.plugin_hooks,
             tool_hooks=sess.tool_hooks,
         )
@@ -525,25 +512,28 @@ class AgentboxAcpAgent:
         runtime = await resolve_agent_runtime(self._factory, self._agent_name)
         async with self._factory() as db:
             rows = (
-                await db.execute(
-                    select(SessionRow).where(SessionRow.agent_id == runtime.agent_id)
+                (
+                    await db.execute(
+                        select(SessionRow).where(SessionRow.agent_id == runtime.agent_id)
+                    )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             infos = []
             for row in rows:
                 project = (
-                    await db.execute(
-                        select(Project).where(Project.id == row.project_id)
-                    )
-                ).scalars().first()
+                    (await db.execute(select(Project).where(Project.id == row.project_id)))
+                    .scalars()
+                    .first()
+                )
                 if project is None or (cwd is not None and project.path != cwd):
                     continue
                 turns = (
-                    await db.execute(
-                        select(TurnRow)
-                        .where(TurnRow.session_id == row.id)
-                    )
-                ).scalars().all()
+                    (await db.execute(select(TurnRow).where(TurnRow.session_id == row.id)))
+                    .scalars()
+                    .all()
+                )
                 turns = sorted(turns, key=lambda t: t.created_at)
                 title = next((t.content[:80] for t in turns if t.role == "user"), None)
                 updated = turns[-1].created_at.isoformat() if turns else None
@@ -589,10 +579,10 @@ class AgentboxAcpAgent:
             raise RuntimeError("ACP client not connected")
         async with self._factory() as db:
             turns = (
-                await db.execute(
-                    select(TurnRow).where(TurnRow.session_id == session_id)
-                )
-            ).scalars().all()
+                (await db.execute(select(TurnRow).where(TurnRow.session_id == session_id)))
+                .scalars()
+                .all()
+            )
         turns = sorted(turns, key=lambda t: t.created_at)
         for turn in turns:
             if turn.role == "summary":
@@ -679,16 +669,18 @@ class AgentboxAcpAgent:
     async def _restore(self, session_id: str, mcp_servers) -> AcpSession:
         async with self._factory() as db:
             row = (
-                await db.execute(select(SessionRow).where(SessionRow.id == session_id))
-            ).scalars().first()
+                (await db.execute(select(SessionRow).where(SessionRow.id == session_id)))
+                .scalars()
+                .first()
+            )
             if row is None:
                 raise acp.RequestError(-32002, "unknown session")
             project = (
-                await db.execute(select(Project).where(Project.id == row.project_id))
-            ).scalars().first()
-            extra_roots = (
-                await load_extra_roots(db, project.id) if project is not None else []
+                (await db.execute(select(Project).where(Project.id == row.project_id)))
+                .scalars()
+                .first()
             )
+            extra_roots = await load_extra_roots(db, project.id) if project is not None else []
         prepared = await prepare_agent(
             self._factory,
             self._agent_name,
@@ -701,9 +693,7 @@ class AgentboxAcpAgent:
             web_config=web_config_from_settings(self._settings),
             extra_roots=extra_roots,
             compaction=compaction_config_from_settings(self._settings),
-            context_editing=context_editing_config_from_settings(
-                self._settings
-            ),
+            context_editing=context_editing_config_from_settings(self._settings),
             project_id=project.id if project is not None else None,
             plugins_user_dir=self._settings.plugins_user_dir,
             plugins_data_dir=self._settings.plugins_data_dir,
@@ -722,9 +712,7 @@ class AgentboxAcpAgent:
                 extra_roots=extra_roots,
                 capabilities=self._client_capabilities,
             )
-            install_acp_client_tools(
-                prepared.registry, prepared.spec, client_tools
-            )
+            install_acp_client_tools(prepared.registry, prepared.spec, client_tools)
         spec = self._with_servers(prepared.spec, mcp_servers)
         sess = AcpSession(
             session_id,
@@ -748,8 +736,8 @@ class AgentboxAcpAgent:
     async def _admin_id(self) -> str:
         async with self._factory() as db:
             user = (
-                await db.execute(select(User).where(User.username == "admin"))
-            ).scalars().first()
+                (await db.execute(select(User).where(User.username == "admin"))).scalars().first()
+            )
         if user is None:
             raise RuntimeError("no admin user to own ACP projects")
         return user.id
@@ -766,9 +754,7 @@ class AgentboxAcpAgent:
         ]
         if not extra:
             return spec
-        return spec.model_copy(
-            update={"tool_bindings": [*spec.tool_bindings, *extra]}
-        )
+        return spec.model_copy(update={"tool_bindings": [*spec.tool_bindings, *extra]})
 
 
 async def _serve(agent_name: str) -> None:
@@ -796,5 +782,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-

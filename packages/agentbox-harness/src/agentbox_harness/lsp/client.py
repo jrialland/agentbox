@@ -106,9 +106,7 @@ class LspServer:
         self._last_write: dict[pathlib.Path, WriteBaseline] = {}
         self._open_order: OrderedDict[pathlib.Path, None] = OrderedDict()
         self._capabilities = {}
-        self._tracker = (
-            ServerStatusTracker() if quiescence == "server_status" else None
-        )
+        self._tracker = ServerStatusTracker() if quiescence == "server_status" else None
         self._stderr: deque[str] = deque(maxlen=stderr_lines)
         self._state = "unstarted"
         self._last_error: str | None = None
@@ -147,9 +145,7 @@ class LspServer:
             self._root_uri = self.root.as_uri().rstrip("/") + "/"
             # Advertise push diagnostics always, pull diagnostics when enabled,
             # and the experimental server-status extension for quiescence.
-            capabilities: dict = {
-                "textDocument": {"publishDiagnostics": {}}
-            }
+            capabilities: dict = {"textDocument": {"publishDiagnostics": {}}}
             if self.pull:
                 capabilities["textDocument"]["diagnostic"] = {}
             if self._tracker is not None:
@@ -160,9 +156,7 @@ class LspServer:
                     "processId": os.getpid(),
                     "rootUri": self._root_uri,
                     "capabilities": capabilities,
-                    "workspaceFolders": [
-                        {"uri": self._root_uri, "name": self.root.name}
-                    ],
+                    "workspaceFolders": [{"uri": self._root_uri, "name": self.root.name}],
                     "clientInfo": {"name": "agentbox"},
                 },
                 timeout=self.initialize_timeout,
@@ -195,9 +189,7 @@ class LspServer:
             # LSP framing: a Content-Length header, a blank line, then the
             # UTF-8 JSON body. The lock serializes concurrent writes so frames
             # never interleave on stdin.
-            self.process.stdin.write(
-                f"Content-Length: {len(data)}\r\n\r\n".encode() + data
-            )
+            self.process.stdin.write(f"Content-Length: {len(data)}\r\n\r\n".encode() + data)
             await self.process.stdin.drain()
 
     async def _notify(self, method, params):
@@ -211,16 +203,12 @@ class LspServer:
         future = asyncio.get_running_loop().create_future()
         self._pending[rid] = future
         try:
-            await self._send(
-                {"jsonrpc": "2.0", "id": rid, "method": method, "params": params}
-            )
+            await self._send({"jsonrpc": "2.0", "id": rid, "method": method, "params": params})
         except Exception:
             self._pending.pop(rid, None)
             raise
         try:
-            return await asyncio.wait_for(
-                future, timeout or self.max_wait
-            )
+            return await asyncio.wait_for(future, timeout or self.max_wait)
         except TimeoutError:
             # Drop the pending future so a late response is ignored.
             self._pending.pop(rid, None)
@@ -280,9 +268,7 @@ class LspServer:
                 }
             )
             return
-        await self._send(
-            {"jsonrpc": "2.0", "id": message.get("id"), "result": result}
-        )
+        await self._send({"jsonrpc": "2.0", "id": message.get("id"), "result": result})
 
     def _wake(self, path: pathlib.Path) -> None:
         for event in list(self._waiters.get(path, ())):
@@ -378,9 +364,7 @@ class LspServer:
                     return
                 text = line.decode("utf-8", "replace").rstrip()
                 self._stderr.append(text)
-                logger.debug(
-                    "lsp stderr stack={} {}", self.stack_name, text[:500]
-                )
+                logger.debug("lsp stderr stack={} {}", self.stack_name, text[:500])
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -416,9 +400,7 @@ class LspServer:
         self._last_write.pop(target, None)
         self._waiters.pop(target, None)
 
-    async def sync_document(
-        self, path: str, language: str, *, save: bool = False
-    ) -> int:
+    async def sync_document(self, path: str, language: str, *, save: bool = False) -> int:
         """Push the current on-disk text of a document to the server.
 
         Sends ``didOpen`` the first time a path is seen and ``didChange`` on
@@ -535,8 +517,10 @@ class LspServer:
             The most recent diagnostics seen for the path, possibly cached.
         """
         target = pathlib.Path(path).resolve()
+
         def cached():
             return self._diagnostics.get(target, [])
+
         if self.dead:
             return cached()
         loop = asyncio.get_running_loop()
@@ -546,9 +530,7 @@ class LspServer:
         baseline = self._last_write.get(target)
         if since_gen is None:
             since_gen = (
-                baseline.generation
-                if baseline is not None
-                else self._publish_gen.get(target, 0)
+                baseline.generation if baseline is not None else self._publish_gen.get(target, 0)
             )
         busy_at_start = (
             baseline.busy_seq
@@ -569,13 +551,10 @@ class LspServer:
             max_wait,
         )
         quiescence_configured = (
-            (quiescence if quiescence is not None else self.quiescence == "server_status")
-            and self._tracker is not None
-        )
+            quiescence if quiescence is not None else self.quiescence == "server_status"
+        ) and self._tracker is not None
         use_quiescence = (
-            quiescence_configured
-            and self._tracker is not None
-            and self._tracker.seq > 0
+            quiescence_configured and self._tracker is not None and self._tracker.seq > 0
         )
         try:
             if quiescence_configured and not use_quiescence:
@@ -612,11 +591,7 @@ class LspServer:
                 )
                 while True:
                     event.clear()
-                    if (
-                        tracker.quiescent is True
-                        and not settled()
-                        and loop.time() >= idle_deadline
-                    ):
+                    if tracker.quiescent is True and not settled() and loop.time() >= idle_deadline:
                         return cached()
                     if settled():
                         if cached():
@@ -631,9 +606,7 @@ class LspServer:
                                 break
                             event.clear()
                             with contextlib.suppress(TimeoutError):
-                                await asyncio.wait_for(
-                                    event.wait(), min(remaining, 0.05)
-                                )
+                                await asyncio.wait_for(event.wait(), min(remaining, 0.05))
                             if cached():
                                 return cached()
                         return cached()
@@ -643,9 +616,7 @@ class LspServer:
                     if remaining <= 0:
                         return cached()
                     with contextlib.suppress(TimeoutError):
-                        await asyncio.wait_for(
-                            event.wait(), min(remaining, 0.05)
-                        )
+                        await asyncio.wait_for(event.wait(), min(remaining, 0.05))
 
             while True:
                 event.clear()
@@ -724,10 +695,7 @@ class LspServer:
                 return items
             baseline = self._last_write.get(target)
             result = await self.wait_for_diagnostics(target)
-            if (
-                baseline is not None
-                and self._publish_gen.get(target, 0) <= baseline.generation
-            ):
+            if baseline is not None and self._publish_gen.get(target, 0) <= baseline.generation:
                 # No publish since the write: any cached report is stale.
                 return []
             return result

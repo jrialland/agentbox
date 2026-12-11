@@ -5,9 +5,7 @@ from agentbox_api.media import MediaStore
 
 def test_save_read_and_delete(tmp_path):
     store = MediaStore(tmp_path)
-    stored = store.save(
-        b"hello", category="attachments", media_type="text/plain", suffix=".txt"
-    )
+    stored = store.save(b"hello", category="attachments", media_type="text/plain", suffix=".txt")
 
     assert stored.size_bytes == 5
     assert len(stored.sha256) == 64

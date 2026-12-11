@@ -129,9 +129,7 @@ async def test_before_and_after_context_appended(tmp_path):
     ]
     hooks = _capability(runtime, refs, tmp_path)
     ctx = _ctx()
-    await hooks.before_tool_execute(
-        ctx, call=_call(), tool_def=_tool_def(), args={"path": "a"}
-    )
+    await hooks.before_tool_execute(ctx, call=_call(), tool_def=_tool_def(), args={"path": "a"})
     result = await hooks.after_tool_execute(
         ctx,
         call=_call(),
@@ -225,9 +223,7 @@ async def test_session_end_runs_hooks(tmp_path):
 async def test_matcher_skips_other_tools(tmp_path):
     executor = FakeExecutor({"h": HookResult(context="x")})
     runtime = _runtime(executor)
-    hooks = _capability(
-        runtime, [_ref(tmp_path, "h", "before_tool", tools=("other",))], tmp_path
-    )
+    hooks = _capability(runtime, [_ref(tmp_path, "h", "before_tool", tools=("other",))], tmp_path)
     args = await hooks.before_tool_execute(
         _ctx(), call=_call(), tool_def=_tool_def(), args={"path": "a"}
     )
@@ -238,9 +234,7 @@ async def test_matcher_skips_other_tools(tmp_path):
 async def test_on_error_deny_vs_ignore(tmp_path):
     executor = FakeExecutor({"h": RuntimeError("broken")})
     runtime = _runtime(executor)
-    hooks = _capability(
-        runtime, [_ref(tmp_path, "h", "before_tool", on_error="deny")], tmp_path
-    )
+    hooks = _capability(runtime, [_ref(tmp_path, "h", "before_tool", on_error="deny")], tmp_path)
     with pytest.raises(ToolFailed, match="broken"):
         await hooks.before_tool_execute(
             _ctx(), call=_call(), tool_def=_tool_def(), args={"path": "a"}

@@ -57,9 +57,7 @@ async def test_harness_session_persists_turns():
     )
     session.mode_name = "agent"
     bus = EventBus()
-    outcome = await harness.run_turn(
-        session, "write a file", bus=bus, model_override=TestModel()
-    )
+    outcome = await harness.run_turn(session, "write a file", bus=bus, model_override=TestModel())
     assert outcome.status == "success"
     roles = [t.role for t in await session.history()]
     assert roles == ["user", "assistant"]

@@ -8,7 +8,6 @@ from agentbox_harness.lsp.diagnostics import (
     make_lsp_diagnostics_tool,
     make_lsp_notify_hook,
 )
-from agentbox_harness.lsp.hooks import format_diagnostics
 from agentbox_harness.lsp.manager import LspManager
 from agentbox_harness.lsp.stacks import LspStack
 
@@ -31,9 +30,7 @@ async def test_notify_hook_returns_immediately(tmp_path):
     path = tmp_path / "a.py"
     path.write_text("x = 1", encoding="utf-8")
     hook = make_lsp_notify_hook(service, "s1", str(tmp_path))
-    ctx = ToolHookContext(
-        tool_name="write_file", args={"path": str(path)}, result="ok"
-    )
+    ctx = ToolHookContext(tool_name="write_file", args={"path": str(path)}, result="ok")
     started = time.monotonic()
     assert await hook(ctx) is None
     assert time.monotonic() - started < 0.05
@@ -59,9 +56,7 @@ async def test_diagnostics_tool_rejects_outside_path(tmp_path):
     manager = LspManager()
     service = DiagnosticsService(manager)
     tool = make_lsp_diagnostics_tool(service, "s1", str(tmp_path))
-    assert await tool(path=str(tmp_path.parent / "outside.py")) == (
-        "path is outside the project"
-    )
+    assert await tool(path=str(tmp_path.parent / "outside.py")) == ("path is outside the project")
     await service.shutdown()
     await manager.shutdown()
 
@@ -73,19 +68,3 @@ async def test_diagnostics_tool_rejects_bad_severity(tmp_path):
     assert "severity must be" in await tool(severity="nope")
     await service.shutdown()
     await manager.shutdown()
-
-
-def test_format_caps_and_filters():
-    diagnostics = [
-        {
-            "severity": 1,
-            "range": {"start": {"line": 0, "character": 1}},
-            "message": f"error {i}",
-        }
-        for i in range(12)
-    ]
-    diagnostics.append({"severity": 4, "message": "hint"})
-    text = format_diagnostics("a.py", diagnostics)
-    assert text is not None
-    assert "and 2 more" in text
-    assert "hint" not in text

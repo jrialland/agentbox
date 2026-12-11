@@ -72,9 +72,7 @@ def make_subagent_session_tools(
         """List agent configurations available as subagents."""
         return await runner.list_agents()
 
-    async def start_subagent_session(
-        subagent: str, task: str, wait: bool = False
-    ) -> str:
+    async def start_subagent_session(subagent: str, task: str, wait: bool = False) -> str:
         """Start a subagent session using the named agent configuration.
 
         The agent configuration is the subagent; the child session is the
@@ -91,9 +89,7 @@ def make_subagent_session_tools(
         """List this session's subagent sessions with status and task summary."""
         return await runner.list(parent_session_id)
 
-    async def get_subagent_session(
-        subagent_session_id: str, max_chars: int = 4000
-    ) -> str:
+    async def get_subagent_session(subagent_session_id: str, max_chars: int = 4000) -> str:
         """Read a subagent session's status and live or final output."""
         return await runner.get(parent_session_id, subagent_session_id, max_chars)
 
@@ -103,9 +99,7 @@ def make_subagent_session_tools(
         # enforces ownership against the parent session id.
         return await runner.cancel(parent_session_id, subagent_session_id)
 
-    async def wait_subagent_session(
-        subagent_session_id: str, timeout: int = 30
-    ) -> str:
+    async def wait_subagent_session(subagent_session_id: str, timeout: int = 30) -> str:
         """Wait for one subagent session to finish or time out."""
         # Waiting is bounded by the caller's timeout; completion or timeout is
         # reported as text by the runner.
@@ -119,9 +113,7 @@ def make_subagent_session_tools(
         """Wait for all or any listed subagent sessions to finish or time out."""
         # ``mode`` selects whether every session or only one must finish, still
         # bounded by the shared timeout.
-        return await runner.wait_many(
-            parent_session_id, subagent_session_ids, mode, timeout
-        )
+        return await runner.wait_many(parent_session_id, subagent_session_ids, mode, timeout)
 
     return {
         "list_agents": list_agents,

@@ -29,9 +29,7 @@ def _table_exists(bind, table: str) -> bool:
 
 
 def _index_exists(bind, table: str, name: str) -> bool:
-    return name in {
-        index["name"] for index in sa.inspect(bind).get_indexes(table)
-    }
+    return name in {index["name"] for index in sa.inspect(bind).get_indexes(table)}
 
 
 def upgrade() -> None:
@@ -44,15 +42,9 @@ def upgrade() -> None:
             sa.Column("scope", sa.String(length=16), nullable=False),
             sa.Column("project_id", sa.String(length=32), nullable=True),
             sa.Column("enabled", sa.Boolean(), nullable=False),
-            sa.Column(
-                "created_at", sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False
-            ),
-            sa.Column(
-                "updated_at", sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False
-            ),
-            sa.ForeignKeyConstraint(
-                ["project_id"], ["project.id"], ondelete="CASCADE"
-            ),
+            sa.Column("created_at", sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
+            sa.Column("updated_at", sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
+            sa.ForeignKeyConstraint(["project_id"], ["project.id"], ondelete="CASCADE"),
             sa.PrimaryKeyConstraint("id"),
         )
     pluginstate_index = op.f("ix_pluginstate_project_id")
@@ -73,12 +65,8 @@ def upgrade() -> None:
             sa.Column("server", sa.String(length=255), nullable=False),
             sa.Column("project_id", sa.String(length=32), nullable=True),
             sa.Column("binding_id", sa.String(length=160), nullable=False),
-            sa.ForeignKeyConstraint(
-                ["agent_id"], ["agent.id"], ondelete="CASCADE"
-            ),
-            sa.ForeignKeyConstraint(
-                ["project_id"], ["project.id"], ondelete="CASCADE"
-            ),
+            sa.ForeignKeyConstraint(["agent_id"], ["agent.id"], ondelete="CASCADE"),
+            sa.ForeignKeyConstraint(["project_id"], ["project.id"], ondelete="CASCADE"),
             sa.PrimaryKeyConstraint("id"),
             sa.UniqueConstraint(
                 "agent_id",
@@ -121,9 +109,7 @@ def upgrade() -> None:
                     "description": description,
                 },
             )
-        admin_id = bind.execute(
-            sa.text("SELECT id FROM role WHERE name = 'admin'")
-        ).scalar()
+        admin_id = bind.execute(sa.text("SELECT id FROM role WHERE name = 'admin'")).scalar()
         if admin_id is None:
             continue
         linked = bind.execute(
@@ -148,9 +134,7 @@ def downgrade() -> None:
     permission_ids = [permission_id for permission_id, _, _ in _PERMISSIONS]
     for permission_id in permission_ids:
         bind.execute(
-            sa.text(
-                "DELETE FROM rolepermissionlink WHERE permission_id = :id"
-            ),
+            sa.text("DELETE FROM rolepermissionlink WHERE permission_id = :id"),
             {"id": permission_id},
         )
         bind.execute(

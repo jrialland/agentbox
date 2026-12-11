@@ -89,9 +89,7 @@ def csp_header(raw: str | None = None) -> str:
     if resource:
         joined = " ".join(resource)
         parts = [
-            p
-            for p in parts
-            if not p.startswith(("img-src", "style-src", "script-src", "font-src"))
+            p for p in parts if not p.startswith(("img-src", "style-src", "script-src", "font-src"))
         ]
         parts += [
             f"img-src data: {joined}",

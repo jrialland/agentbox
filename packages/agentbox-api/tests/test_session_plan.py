@@ -28,9 +28,7 @@ async def _setup():
             )
         )
         s.add(Role(id="r1", name="role"))
-        for i, permission in enumerate(
-            ("sessions:create", "sessions:read", "projects:create")
-        ):
+        for i, permission in enumerate(("sessions:create", "sessions:read", "projects:create")):
             s.add(Permission(id=f"p{i}", name=permission))
             await s.flush()
             s.add(RolePermissionLink(role_id="r1", permission_id=f"p{i}"))
@@ -50,12 +48,8 @@ async def _setup():
             )
         )
         await s.commit()
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client, factory
 
 

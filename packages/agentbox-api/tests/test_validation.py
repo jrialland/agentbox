@@ -24,9 +24,9 @@ async def _make_app(perms: list[str]):
         await s.commit()
     app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
     client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
-    token = (
-        await client.post("/auth/login", json={"username": "alice", "password": "pw"})
-    ).json()["access_token"]
+    token = (await client.post("/auth/login", json={"username": "alice", "password": "pw"})).json()[
+        "access_token"
+    ]
     return engine, client, {"Authorization": f"Bearer {token}"}
 
 
@@ -88,14 +88,10 @@ async def test_blank_resource_names_are_rejected(tmp_path: pathlib.Path):
     )
     try:
         assert (
-            await client.post(
-                "/providers", json={"name": " ", "kind": "generic"}, headers=headers
-            )
+            await client.post("/providers", json={"name": " ", "kind": "generic"}, headers=headers)
         ).status_code == 422
         assert (
-            await client.post(
-                "/agents", json={"name": " ", "model": "m"}, headers=headers
-            )
+            await client.post("/agents", json={"name": " ", "model": "m"}, headers=headers)
         ).status_code == 422
         assert (
             await client.post("/roles", json={"name": "   "}, headers=headers)

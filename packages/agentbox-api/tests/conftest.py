@@ -61,6 +61,7 @@ def mcp_server_url():
     server.should_exit = True
     thread.join(timeout=5)
 
+
 @lru_cache(maxsize=1)
 def _docker_available() -> bool:
     if os.environ.get("AGENTBOX_SKIP_CONTAINERS") == "1":

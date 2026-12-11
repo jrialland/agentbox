@@ -156,9 +156,7 @@ def load_project_instructions(project_root: str) -> InstructionFile | None:
     )
 
 
-def load_nested_instructions(
-    project_root: str, path: pathlib.Path
-) -> InstructionFile | None:
+def load_nested_instructions(project_root: str, path: pathlib.Path) -> InstructionFile | None:
     """Load a nested ``AGENTS.md`` relative to a project root.
 
     Args:
@@ -230,11 +228,7 @@ def _digest(content: str) -> str:
 
 
 def _block(file: InstructionFile, content: str, truncated: bool) -> str:
-    suffix = (
-        "\n\n[Truncated to fit the shared 32 KiB instruction budget.]"
-        if truncated
-        else ""
-    )
+    suffix = "\n\n[Truncated to fit the shared 32 KiB instruction budget.]" if truncated else ""
     return (
         f'<project_instructions source="{file.source}" scope="{file.scope}">\n'
         f"{content.strip()}{suffix}\n</project_instructions>"
@@ -292,10 +286,10 @@ def build_system_instruction_block(project_root: str, session_id: str | None) ->
 
     if not blocks:
         return ""
-    return (
-        "Project instructions follow. Explicit user messages override them.\n\n"
-        + "\n\n".join(blocks)
+    return "Project instructions follow. Explicit user messages override them.\n\n" + "\n\n".join(
+        blocks
     )
+
 
 NESTED_TOOLS = {
     "read_text_file",
@@ -318,11 +312,7 @@ def _target_paths(tool_name: str, args: dict) -> list[str]:
     if "paths" in args and isinstance(args["paths"], list):
         return [str(value) for value in args["paths"]]
     if tool_name in {"move_file", "copy_file"}:
-        return [
-            str(value)
-            for value in (args.get("source"), args.get("destination"))
-            if value
-        ]
+        return [str(value) for value in (args.get("source"), args.get("destination")) if value]
     path = args.get("path")
     return [str(path)] if path else []
 
@@ -384,9 +374,7 @@ def make_project_instructions_hook(project_root: str, session_id: str):
 
         for target in targets:
             candidate = pathlib.Path(target).expanduser()
-            resolved = (
-                candidate if candidate.is_absolute() else root / candidate
-            ).resolve()
+            resolved = (candidate if candidate.is_absolute() else root / candidate).resolve()
             # Ignore targets outside the project; their instructions do not
             # apply and must not be read.
             if not _inside(resolved, root):
@@ -435,8 +423,7 @@ def make_project_instructions_hook(project_root: str, session_id: str):
                 )
                 state.nested_bytes = max(
                     0,
-                    state.nested_bytes
-                    - len(_content_cache.get(path, "").encode("utf-8")),
+                    state.nested_bytes - len(_content_cache.get(path, "").encode("utf-8")),
                 )
                 state.delivered.pop(path, None)
         return "\n\n".join(blocks) or None

@@ -61,9 +61,7 @@ class ToolRegistry:
         self.register_native(name, callable, required_flags=entry.required_flags)
         return True
 
-    def select_tools(
-        self, mode: Mode, names: set[str] | None = None
-    ) -> list[Callable]:
+    def select_tools(self, mode: Mode, names: set[str] | None = None) -> list[Callable]:
         """Return callables allowed by a mode, optionally filtered to names.
 
         Args:

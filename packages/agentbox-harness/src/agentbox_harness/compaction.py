@@ -114,9 +114,7 @@ class CompactionMiddleware:
             return
         await self.compact(ctx)
 
-    async def on_context_overflow(
-        self, ctx: RunContext
-    ) -> list[ModelMessage] | None:
+    async def on_context_overflow(self, ctx: RunContext) -> list[ModelMessage] | None:
         """React to a context-window overflow by compacting history.
 
         Args:

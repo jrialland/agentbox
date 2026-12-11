@@ -136,9 +136,7 @@ class PluginService:
         self.catalog = PluginCatalog(user_dir, data_dir)
         self.data_dir = pathlib.Path(data_dir).expanduser()
 
-    async def list_plugins(
-        self, project_id: str | None, project_root: str
-    ) -> list[PluginView]:
+    async def list_plugins(self, project_id: str | None, project_root: str) -> list[PluginView]:
         """List discovered plugins annotated with effective enablement.
 
         Args:
@@ -179,9 +177,7 @@ class PluginService:
                     )
                 )
             else:
-                enabled = bool(
-                    state.get(_state_id(name, "project", project_id))
-                )
+                enabled = bool(state.get(_state_id(name, "project", project_id)))
                 views.append(PluginView(loaded=item, enabled=enabled))
         return views
 
@@ -218,11 +214,7 @@ class PluginService:
             project_id = None
         views = await self.list_plugins(project_id, project_root)
         view = next(
-            (
-                item
-                for item in views
-                if item.name == plugin_name and item.scope == scope
-            ),
+            (item for item in views if item.name == plugin_name and item.scope == scope),
             None,
         )
         if view is None or not view.valid:
@@ -244,11 +236,7 @@ class PluginService:
             s.add(row)
             await s.commit()
         views = await self.list_plugins(project_id, project_root)
-        return next(
-            item
-            for item in views
-            if item.name == plugin_name and item.scope == scope
-        )
+        return next(item for item in views if item.name == plugin_name and item.scope == scope)
 
     async def enabled_plugins(
         self, project_id: str | None, project_root: str
@@ -285,9 +273,7 @@ class PluginService:
             skills.extend(plugin.skills)
         return skills
 
-    async def plugin_roots(
-        self, project_id: str | None, project_root: str
-    ) -> list[pathlib.Path]:
+    async def plugin_roots(self, project_id: str | None, project_root: str) -> list[pathlib.Path]:
         """Return the root directories of all enabled plugins.
 
         Args:
@@ -297,10 +283,7 @@ class PluginService:
         Returns:
             Root paths in plugin discovery order.
         """
-        return [
-            plugin.root
-            for plugin in await self.enabled_plugins(project_id, project_root)
-        ]
+        return [plugin.root for plugin in await self.enabled_plugins(project_id, project_root)]
 
     async def resolve_mcp(
         self,
@@ -328,10 +311,7 @@ class PluginService:
                 for item in plugins
                 if item.manifest is not None
                 and item.manifest.name == plugin_name
-                and (
-                    item.project_id is None
-                    or item.project_id == project_id
-                )
+                and (item.project_id is None or item.project_id == project_id)
             ),
             None,
         )

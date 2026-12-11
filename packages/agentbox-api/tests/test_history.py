@@ -28,9 +28,7 @@ async def _make_app(perms: list[str]):
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r_u1", name="role"))
         for i, p in enumerate(perms):
             s.add(Permission(id=f"p{i}_u1", name=p))
@@ -102,9 +100,7 @@ async def test_history_active_branch():
             await s.commit()
 
         token = await _login(client)
-        r = await client.get(
-            "/sessions/s1/messages", headers={"Authorization": f"Bearer {token}"}
-        )
+        r = await client.get("/sessions/s1/messages", headers={"Authorization": f"Bearer {token}"})
         assert r.status_code == 200
         assert [m["id"] for m in r.json()] == ["t1", "t3"]
     finally:

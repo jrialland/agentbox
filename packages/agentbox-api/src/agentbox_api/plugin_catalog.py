@@ -49,13 +49,7 @@ _RESERVED_ENV = RESERVED_ENV
 
 
 def _schema_path(name: str) -> pathlib.Path:
-    return (
-        pathlib.Path(__file__).parent
-        / "schemas"
-        / "agent_plugins"
-        / "1.0.0"
-        / name
-    )
+    return pathlib.Path(__file__).parent / "schemas" / "agent_plugins" / "1.0.0" / name
 
 
 def _load_schema(name: str) -> dict[str, Any]:
@@ -157,18 +151,14 @@ def _ensure_inside(root: pathlib.Path, target: pathlib.Path) -> pathlib.Path:
     return ensure_inside(root, target)
 
 
-def _load_manifest(
-    root: pathlib.Path, issues: list[PluginIssue]
-) -> PluginManifest | None:
+def _load_manifest(root: pathlib.Path, issues: list[PluginIssue]) -> PluginManifest | None:
     path = root / "plugin.json"
     try:
         # The manifest path is untrusted; confine it to the plugin root.
         _ensure_inside(root, path)
         raw = json.loads(path.read_text(encoding="utf-8"))
     except ValueError:
-        issues.append(
-            PluginIssue("fatal", "manifest", "plugin.json escapes plugin root")
-        )
+        issues.append(PluginIssue("fatal", "manifest", "plugin.json escapes plugin root"))
         return None
     except Exception as exc:
         issues.append(PluginIssue("fatal", "manifest", f"invalid plugin.json: {exc}"))
@@ -177,9 +167,7 @@ def _load_manifest(
         issues.append(PluginIssue("fatal", "manifest", "plugin.json must be an object"))
         return None
     if raw.get("$schema") != PLUGIN_SCHEMA:
-        issues.append(
-            PluginIssue("fatal", "manifest", "unsupported or missing $schema")
-        )
+        issues.append(PluginIssue("fatal", "manifest", "unsupported or missing $schema"))
         return None
 
     normalized: dict[str, Any] = {}
@@ -187,18 +175,12 @@ def _load_manifest(
         # Unknown fields are dropped rather than failing the plugin, so newer
         # manifests remain loadable on older servers.
         if key not in _KNOWN_MANIFEST_FIELDS:
-            issues.append(
-                PluginIssue("warning", "manifest", f"unknown field {key!r}")
-            )
+            issues.append(PluginIssue("warning", "manifest", f"unknown field {key!r}"))
             continue
         normalized[key] = value
 
-    if "extensions" in normalized and not isinstance(
-        normalized["extensions"], dict
-    ):
-        issues.append(
-            PluginIssue("warning", "manifest", "extensions must be an object")
-        )
+    if "extensions" in normalized and not isinstance(normalized["extensions"], dict):
+        issues.append(PluginIssue("warning", "manifest", "extensions must be an object"))
         normalized.pop("extensions", None)
 
     errors = sorted(_PLUGIN_VALIDATOR.iter_errors(normalized), key=str)
@@ -233,9 +215,7 @@ def _load_skills(
     try:
         _ensure_inside(root, skills_dir)
     except ValueError:
-        issues.append(
-            PluginIssue("warning", "skills", "skills escapes plugin root")
-        )
+        issues.append(PluginIssue("warning", "skills", "skills escapes plugin root"))
         return ()
 
     result: dict[str, PluginSkill] = {}
@@ -249,9 +229,7 @@ def _load_skills(
             _ensure_inside(root, skill_md)
             errors = validate(entry)
         except Exception as exc:
-            issues.append(
-                PluginIssue("warning", f"skill:{entry.name}", str(exc))
-            )
+            issues.append(PluginIssue("warning", f"skill:{entry.name}", str(exc)))
             continue
         if errors:
             issues.append(
@@ -265,9 +243,7 @@ def _load_skills(
         try:
             properties = read_properties(entry)
         except Exception as exc:
-            issues.append(
-                PluginIssue("warning", f"skill:{entry.name}", str(exc))
-            )
+            issues.append(PluginIssue("warning", f"skill:{entry.name}", str(exc)))
             continue
         if properties.name in result:
             issues.append(
@@ -291,9 +267,7 @@ def _expand(value: str, root: pathlib.Path, data_root: pathlib.Path) -> str:
     return expand(value, root, data_root)
 
 
-def _resolve_cwd(
-    value: str, root: pathlib.Path, data_root: pathlib.Path
-) -> str:
+def _resolve_cwd(value: str, root: pathlib.Path, data_root: pathlib.Path) -> str:
     return resolve_cwd(value, root, data_root)
 
 
@@ -319,12 +293,8 @@ def _build_mcp_server(
         if command.startswith("./"):
             command = str(_ensure_inside(root, root / command[2:]))
         elif "/" in command or "\\" in command:
-            raise ValueError(
-                "stdio command must be a bare executable or start with ./"
-            )
-        args = tuple(
-            _expand(value, root, data_root) for value in entry.get("args", ())
-        )
+            raise ValueError("stdio command must be a bare executable or start with ./")
+        args = tuple(_expand(value, root, data_root) for value in entry.get("args", ()))
         env: dict[str, str] = {}
         for key, value in entry.get("env", {}).items():
             if key in _RESERVED_ENV:
@@ -368,9 +338,7 @@ def _load_mcp(
         # mcp.json is untrusted; confine it to the plugin root.
         _ensure_inside(root, path)
     except ValueError:
-        issues.append(
-            PluginIssue("warning", "mcp", "mcp.json escapes plugin root")
-        )
+        issues.append(PluginIssue("warning", "mcp", "mcp.json escapes plugin root"))
         return ()
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
@@ -386,9 +354,7 @@ def _load_mcp(
     for name, entry in sorted(raw["mcpServers"].items()):
         entry_errors = sorted(_MCP_SERVER_VALIDATOR.iter_errors(entry), key=str)
         if entry_errors:
-            issues.append(
-                PluginIssue("warning", f"mcp:{name}", entry_errors[0].message)
-            )
+            issues.append(PluginIssue("warning", f"mcp:{name}", entry_errors[0].message))
             continue
         try:
             servers.append(_build_mcp_server(name, entry, root, data_root))
@@ -408,9 +374,7 @@ class PluginCatalog:
         self.user_dir = pathlib.Path(user_dir).expanduser()
         self.data_dir = pathlib.Path(data_dir).expanduser()
 
-    def discover(
-        self, project_root: str, project_id: str | None
-    ) -> list[LoadedPlugin]:
+    def discover(self, project_root: str, project_id: str | None) -> list[LoadedPlugin]:
         """Discover global and project plugins for a project.
 
         Global plugins are listed first, then project plugins; the service layer
@@ -472,8 +436,7 @@ class PluginCatalog:
         mcp_servers = _load_mcp(root, data_root, issues)
         hooks, hook_issues = load_plugin_hooks(root, data_root)
         issues.extend(
-            PluginIssue(issue.severity, issue.component, issue.message)
-            for issue in hook_issues
+            PluginIssue(issue.severity, issue.component, issue.message) for issue in hook_issues
         )
         return LoadedPlugin(
             manifest=manifest,

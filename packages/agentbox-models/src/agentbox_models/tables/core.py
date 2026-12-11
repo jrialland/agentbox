@@ -53,13 +53,9 @@ class Provider(SQLModel, table=True):
     id: str = Field(sa_column=Column(String(32), primary_key=True))
     name: str = Field(sa_column=Column(String(255), nullable=False))
     kind: str = Field(sa_column=Column(String(64), nullable=False))
-    base_url: str | None = Field(
-        default=None, sa_column=Column(String(1024), nullable=True)
-    )
+    base_url: str | None = Field(default=None, sa_column=Column(String(1024), nullable=True))
     api_key: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
-    models_url: str | None = Field(
-        default=None, sa_column=Column(String(1024), nullable=True)
-    )
+    models_url: str | None = Field(default=None, sa_column=Column(String(1024), nullable=True))
     is_builtin: bool = Field(default=False, sa_column=Column(Boolean, nullable=False))
 
 
@@ -84,9 +80,7 @@ class Model(SQLModel, table=True):
         )
     )
     name: str = Field(sa_column=Column(String(255), nullable=False))
-    context_window: int | None = Field(
-        default=None, sa_column=Column(Integer, nullable=True)
-    )
+    context_window: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
 
 
 class Label(SQLModel, table=True):
@@ -109,14 +103,10 @@ class ModelLabelLink(SQLModel, table=True):
     """
 
     model_id: str = Field(
-        sa_column=Column(
-            String(32), ForeignKey("model.id", ondelete="CASCADE"), primary_key=True
-        )
+        sa_column=Column(String(32), ForeignKey("model.id", ondelete="CASCADE"), primary_key=True)
     )
     label_id: str = Field(
-        sa_column=Column(
-            String(32), ForeignKey("label.id", ondelete="CASCADE"), primary_key=True
-        )
+        sa_column=Column(String(32), ForeignKey("label.id", ondelete="CASCADE"), primary_key=True)
     )
     priority: int = Field(default=0, sa_column=Column(Integer, nullable=False))
 
@@ -136,9 +126,7 @@ class MediaFile(SQLModel, table=True):
 
     __tablename__ = "media_file"
     id: str = Field(sa_column=Column(String(32), primary_key=True))
-    storage_path: str = Field(
-        sa_column=Column(String(512), nullable=False, unique=True)
-    )
+    storage_path: str = Field(sa_column=Column(String(512), nullable=False, unique=True))
     media_type: str = Field(sa_column=Column(String(255), nullable=False))
     size_bytes: int = Field(sa_column=Column(BigInteger, nullable=False))
     sha256: str = Field(sa_column=Column(String(64), nullable=False))
@@ -175,9 +163,7 @@ class Agent(SQLModel, table=True):
             index=True,
         )
     )
-    model_label: str | None = Field(
-        default=None, sa_column=Column(String(255), nullable=True)
-    )
+    model_label: str | None = Field(default=None, sa_column=Column(String(255), nullable=True))
     # SET NULL keeps the Agent row when its avatar media is deleted.
     avatar_file_id: str | None = Field(
         default=None,
@@ -212,9 +198,7 @@ class AgentToolBinding(SQLModel, table=True):
 
     __tablename__ = "agent_tool_binding"
     # Enforce a single binding per position so tool ordering is deterministic.
-    __table_args__ = (
-        UniqueConstraint("agent_id", "position", name="uq_agent_tool_binding_pos"),
-    )
+    __table_args__ = (UniqueConstraint("agent_id", "position", name="uq_agent_tool_binding_pos"),)
     id: str = Field(sa_column=Column(String(32), primary_key=True))
     agent_id: str = Field(
         sa_column=Column(
@@ -228,12 +212,8 @@ class AgentToolBinding(SQLModel, table=True):
     kind: str = Field(sa_column=Column(String(16), nullable=False))
     name: str | None = Field(default=None, sa_column=Column(String(255), nullable=True))
     server_url: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
-    tool_prefix: str | None = Field(
-        default=None, sa_column=Column(String(255), nullable=True)
-    )
-    server_id: str | None = Field(
-        default=None, sa_column=Column(String(255), nullable=True)
-    )
+    tool_prefix: str | None = Field(default=None, sa_column=Column(String(255), nullable=True))
+    server_id: str | None = Field(default=None, sa_column=Column(String(255), nullable=True))
     command: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
     cwd: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
 
@@ -306,9 +286,7 @@ class AgentMode(SQLModel, table=True):
 
     __tablename__ = "agent_mode"
     # Keep mode ordering deterministic by disallowing duplicate positions.
-    __table_args__ = (
-        UniqueConstraint("agent_id", "position", name="uq_agent_mode_pos"),
-    )
+    __table_args__ = (UniqueConstraint("agent_id", "position", name="uq_agent_mode_pos"),)
     id: str = Field(sa_column=Column(String(32), primary_key=True))
     agent_id: str = Field(
         sa_column=Column(
@@ -401,9 +379,7 @@ class ProjectRoot(SQLModel, table=True):
 
     __tablename__ = "project_root"
     # Disallow duplicate positions so extra-root ordering is deterministic.
-    __table_args__ = (
-        UniqueConstraint("project_id", "position", name="uq_project_root_pos"),
-    )
+    __table_args__ = (UniqueConstraint("project_id", "position", name="uq_project_root_pos"),)
     id: str = Field(sa_column=Column(String(32), primary_key=True))
     project_id: str = Field(
         sa_column=Column(
@@ -471,15 +447,9 @@ class SessionRow(SQLModel, table=True):
     subagent_session_status: str | None = Field(
         default=None, sa_column=Column(String(32), nullable=True)
     )
-    subagent_session_error: str | None = Field(
-        default=None, sa_column=Column(Text, nullable=True)
-    )
-    subagent_session_output: str | None = Field(
-        default=None, sa_column=Column(Text, nullable=True)
-    )
-    subagent_session_depth: int = Field(
-        default=0, sa_column=Column(Integer, nullable=False)
-    )
+    subagent_session_error: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    subagent_session_output: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    subagent_session_depth: int = Field(default=0, sa_column=Column(Integer, nullable=False))
     created_at: datetime = Field(
         default_factory=utcnow, sa_column=Column(UTCDateTime, nullable=False)
     )
@@ -518,9 +488,7 @@ class TurnRow(SQLModel, table=True):
             index=True,
         ),
     )
-    context_tokens: int | None = Field(
-        default=None, sa_column=Column(Integer, nullable=True)
-    )
+    context_tokens: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     created_at: datetime = Field(
         default_factory=utcnow, sa_column=Column(UTCDateTime, nullable=False)
     )
@@ -538,21 +506,13 @@ class TurnActivity(SQLModel, table=True):
 
     __tablename__ = "turn_activity"
     turn_id: str = Field(
-        sa_column=Column(
-            String(32), ForeignKey("turnrow.id", ondelete="CASCADE"), primary_key=True
-        )
+        sa_column=Column(String(32), ForeignKey("turnrow.id", ondelete="CASCADE"), primary_key=True)
     )
     status: str = Field(sa_column=Column(String(32), nullable=False))
     reasoning_ms: int = Field(default=0, sa_column=Column(Integer, nullable=False))
-    reasoning_text: str = Field(
-        default="", sa_column=Column(Text, nullable=False)
-    )
-    error_code: int | None = Field(
-        default=None, sa_column=Column(Integer, nullable=True)
-    )
-    error_message: str | None = Field(
-        default=None, sa_column=Column(Text, nullable=True)
-    )
+    reasoning_text: str = Field(default="", sa_column=Column(Text, nullable=False))
+    error_code: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    error_message: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
 
 
 class TurnToolActivity(SQLModel, table=True):
@@ -568,9 +528,7 @@ class TurnToolActivity(SQLModel, table=True):
 
     __tablename__ = "turn_tool_activity"
     # Preserve a stable tool-call order within a turn.
-    __table_args__ = (
-        UniqueConstraint("turn_id", "position", name="uq_turn_tool_activity_pos"),
-    )
+    __table_args__ = (UniqueConstraint("turn_id", "position", name="uq_turn_tool_activity_pos"),)
     id: str = Field(sa_column=Column(String(32), primary_key=True))
     turn_id: str = Field(
         sa_column=Column(
@@ -625,13 +583,9 @@ class TurnAttachment(SQLModel, table=True):
 
     __tablename__ = "turn_attachment"
     # Keep attachment ordering deterministic within a turn.
-    __table_args__ = (
-        UniqueConstraint("turn_id", "position", name="uq_turn_attachment_pos"),
-    )
+    __table_args__ = (UniqueConstraint("turn_id", "position", name="uq_turn_attachment_pos"),)
     turn_id: str = Field(
-        sa_column=Column(
-            String(32), ForeignKey("turnrow.id", ondelete="CASCADE"), primary_key=True
-        )
+        sa_column=Column(String(32), ForeignKey("turnrow.id", ondelete="CASCADE"), primary_key=True)
     )
     attachment_id: str = Field(
         sa_column=Column(
@@ -654,11 +608,7 @@ class AgentPluginMcpBinding(SQLModel, table=True):
 
     __tablename__ = "agent_plugin_mcp_binding"
     # Disallow duplicate positions so plugin MCP ordering is deterministic.
-    __table_args__ = (
-        UniqueConstraint(
-            "agent_id", "position", name="uq_agent_plugin_mcp_pos"
-        ),
-    )
+    __table_args__ = (UniqueConstraint("agent_id", "position", name="uq_agent_plugin_mcp_pos"),)
     id: str = Field(sa_column=Column(String(32), primary_key=True))
     agent_id: str = Field(
         sa_column=Column(
@@ -680,9 +630,7 @@ class AgentPluginMcpBinding(SQLModel, table=True):
             index=True,
         ),
     )
-    binding_id: str = Field(
-        default="", sa_column=Column(String(160), nullable=False)
-    )
+    binding_id: str = Field(default="", sa_column=Column(String(160), nullable=False))
 
 
 class PluginState(SQLModel, table=True):
@@ -708,9 +656,7 @@ class PluginState(SQLModel, table=True):
             index=True,
         ),
     )
-    enabled: bool = Field(
-        default=False, sa_column=Column(Boolean, nullable=False)
-    )
+    enabled: bool = Field(default=False, sa_column=Column(Boolean, nullable=False))
     created_at: datetime = Field(
         default_factory=utcnow, sa_column=Column(UTCDateTime, nullable=False)
     )
@@ -738,9 +684,7 @@ class PlanItem(SQLModel, table=True):
     )
     position: int = Field(default=0, sa_column=Column(Integer, nullable=False))
     content: str = Field(sa_column=Column(Text, nullable=False))
-    status: str = Field(
-        default="pending", sa_column=Column(String(32), nullable=False)
-    )
+    status: str = Field(default="pending", sa_column=Column(String(32), nullable=False))
     created_at: datetime = Field(
         default_factory=utcnow, sa_column=Column(UTCDateTime, nullable=False)
     )

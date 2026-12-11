@@ -43,6 +43,11 @@ See the [data model](05-data-model.md) for how the chain is stored and queried.
 `CancellationToken`. `RunManager._drive` calls `agent.run_stream_events(...)`, wraps every
 pydantic-ai event as a `RunEvent(run_id, seq, event)`, and publishes it on an `EventBus`.
 
+The user turn reaches the model once. `Harness.run` records the turn before it reads the session
+history, then drops that trailing turn from the history it passes on (`messages.drop_trailing_turn`):
+the run prompt already carries the current turn, for a recorded turn, a structured prompt, and a
+retry replaying an earlier turn alike.
+
 `EventBus` keeps a replay history and a queue per subscriber. A subscription yields events in
 sequence order and ends when the bus closes. A run is attempted once; recovery from a
 context-window error happens inside it. `build_agent` attaches one ordered capability list
@@ -84,7 +89,7 @@ MCP session manager. Its main methods:
 
 - `start_session(store, head_id)` returns a `Session`.
 - `run(...)` resolves the mode, runs `prepare_mcp`, appends the user turn (unless retrying),
-  builds the agent, and delegates to the run manager.
+  builds the agent, and delegates to the run manager with the history up to the current turn.
 - `run_turn(...)` is a blocking convenience wrapper around `run`.
 - `prepare_mcp(...)` starts or reuses session-scoped stdio MCP servers and reports warnings.
 

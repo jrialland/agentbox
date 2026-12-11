@@ -19,6 +19,7 @@ async def test_create_tables_and_insert():
         assert row.value == "hello"
     await engine.dispose()
 
+
 async def test_engine_factory_normalizes_sync_url(tmp_path):
     db = tmp_path / "sync.db"
     engine, factory = create_engine_and_sessionmaker(f"sqlite:///{db.as_posix()}")

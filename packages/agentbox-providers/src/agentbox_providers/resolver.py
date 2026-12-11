@@ -40,9 +40,7 @@ _LONG_FIXTURE_TEXT = (
 )
 
 
-def resolve_model(
-    provider: Provider, model_name: str, context_window: int | None = None
-) -> Model:
+def resolve_model(provider: Provider, model_name: str, context_window: int | None = None) -> Model:
     """Build a pydantic-ai model for a provider row.
 
     Args:
@@ -57,9 +55,7 @@ def resolve_model(
         ValueError: If the provider kind is not recognized.
     """
     kind = provider.kind
-    profile: ModelProfile | None = (
-        {"context_window": context_window} if context_window else None
-    )
+    profile: ModelProfile | None = {"context_window": context_window} if context_window else None
     logger.debug(
         "resolving model provider={} kind={} model={}",
         provider.name,
@@ -87,9 +83,7 @@ def resolve_model(
     if kind in ("generic", "moonshot", "deepseek"):
         return OpenAIChatModel(
             model_name,
-            provider=OpenAIProvider(
-                base_url=provider.base_url, api_key=resolve_api_key(provider)
-            ),
+            provider=OpenAIProvider(base_url=provider.base_url, api_key=resolve_api_key(provider)),
             profile=profile,
         )
     if kind == "ollama":
@@ -136,9 +130,7 @@ def resolve_model(
                 return
             yield "FS done"
 
-        return FunctionModel(
-            stream_function=fs_stream, model_name=model_name, profile=profile
-        )
+        return FunctionModel(stream_function=fs_stream, model_name=model_name, profile=profile)
     if kind == "test_acp_terminal":
         from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 
@@ -186,19 +178,13 @@ def resolve_model(
                 for part in message.parts
             )
             if not has_tool_result:
-                yield {
-                    0: DeltaToolCall(
-                        name="show_app", json_args="{}", tool_call_id="app-call"
-                    )
-                }
+                yield {0: DeltaToolCall(name="show_app", json_args="{}", tool_call_id="app-call")}
                 return
             for chunk in ("Tool ", "ran. ", "Final ", "answer"):
                 await asyncio.sleep(0.8)
                 yield chunk
 
-        return FunctionModel(
-            stream_function=tool_slow, model_name=model_name, profile=profile
-        )
+        return FunctionModel(stream_function=tool_slow, model_name=model_name, profile=profile)
     if kind == "test_slow":
         from pydantic_ai.models.function import FunctionModel
 
@@ -207,9 +193,7 @@ def resolve_model(
                 await asyncio.sleep(0.8)
                 yield chunk
 
-        return FunctionModel(
-            stream_function=slow_stream, model_name=model_name, profile=profile
-        )
+        return FunctionModel(stream_function=slow_stream, model_name=model_name, profile=profile)
     if kind == "test_error":
         from pydantic_ai.models.function import FunctionModel
 
@@ -218,9 +202,7 @@ def resolve_model(
             await asyncio.sleep(0.1)
             raise RuntimeError("provider exploded")
 
-        return FunctionModel(
-            stream_function=error_stream, model_name=model_name, profile=profile
-        )
+        return FunctionModel(stream_function=error_stream, model_name=model_name, profile=profile)
     if kind == "test_flaky":
         from pydantic_ai.models.function import FunctionModel
 
@@ -231,9 +213,7 @@ def resolve_model(
                 raise RuntimeError("provider exploded once")
             yield "Recovered answer"
 
-        return FunctionModel(
-            stream_function=flaky_stream, model_name=model_name, profile=profile
-        )
+        return FunctionModel(stream_function=flaky_stream, model_name=model_name, profile=profile)
     if kind == "test_long":
         from pydantic_ai.models.test import TestModel
 
@@ -244,5 +224,3 @@ def resolve_model(
         )
     # Reaching this point means the row kind matches no supported backend.
     raise ValueError(f"Unknown provider kind: {kind}")
-
-

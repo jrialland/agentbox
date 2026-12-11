@@ -129,9 +129,7 @@ async def test_acp_close_session_stops_mcp_manager(monkeypatch):
         return None
 
     monkeypatch.setattr(McpSessionManager, "close_session", fake_close)
-    monkeypatch.setattr(
-        "agentbox_api.acp_server.get_job_manager", lambda: FakeJobs()
-    )
+    monkeypatch.setattr("agentbox_api.acp_server.get_job_manager", lambda: FakeJobs())
     monkeypatch.setattr(
         "agentbox_api.subagent_sessions.cancel_subagent_sessions", fake_cancel_subagent_sessions
     )
@@ -141,6 +139,7 @@ async def test_acp_close_session_stops_mcp_manager(monkeypatch):
     agent = AgentboxAcpAgent("acp-test", None, None)
     await agent.close_session("s1")
     assert "s1" in closed
+
 
 async def test_acp_stdio_uses_client_filesystem(tmp_path):
     db_path = tmp_path / "acp-fs.db"
@@ -178,9 +177,7 @@ async def test_acp_stdio_uses_client_filesystem(tmp_path):
         await conn.initialize(
             protocol_version=PROTOCOL_VERSION,
             client_capabilities=s.ClientCapabilities(
-                fs=s.FileSystemCapabilities(
-                    read_text_file=True, write_text_file=True
-                )
+                fs=s.FileSystemCapabilities(read_text_file=True, write_text_file=True)
             ),
         )
         session = await conn.new_session(cwd=str(tmp_path), mcp_servers=[])

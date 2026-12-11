@@ -70,8 +70,7 @@ def _display_path(path: pathlib.Path, project_root: pathlib.Path) -> str:
 def _matches(rel: str, name: str, patterns: tuple[str, ...]) -> bool:
     """Return whether a relative path or file name matches any glob pattern."""
     return any(
-        fnmatch.fnmatch(rel, pattern) or fnmatch.fnmatch(name, pattern)
-        for pattern in patterns
+        fnmatch.fnmatch(rel, pattern) or fnmatch.fnmatch(name, pattern) for pattern in patterns
     )
 
 
@@ -89,9 +88,7 @@ def _iter_files(options: GrepOptions) -> tuple[list[pathlib.Path], bool]:
         return [options.root], False
     files: list[pathlib.Path] = []
     visited = 0
-    for dirpath, dirnames, filenames in os.walk(
-        options.root, followlinks=False
-    ):
+    for dirpath, dirnames, filenames in os.walk(options.root, followlinks=False):
         # Prune excluded directories before descending to avoid walking
         # dependency and build trees.
         dirnames[:] = sorted(
@@ -99,9 +96,7 @@ def _iter_files(options: GrepOptions) -> tuple[list[pathlib.Path], bool]:
             for name in dirnames
             if name not in DEFAULT_EXCLUDED_DIRS
             and not _matches(
-                pathlib.Path(dirpath, name)
-                .relative_to(options.root)
-                .as_posix(),
+                pathlib.Path(dirpath, name).relative_to(options.root).as_posix(),
                 name,
                 options.exclude,
             )
@@ -118,9 +113,7 @@ def _iter_files(options: GrepOptions) -> tuple[list[pathlib.Path], bool]:
     return files, False
 
 
-def _read_lines(
-    path: pathlib.Path, options: GrepOptions
-) -> list[str] | None:
+def _read_lines(path: pathlib.Path, options: GrepOptions) -> list[str] | None:
     """Read a file as lines, or return ``None`` for large, binary, or unreadable files."""
     try:
         if path.stat().st_size > options.max_file_bytes:
@@ -197,14 +190,12 @@ def run_grep(options: GrepOptions) -> str:
             value = selected[number]
             if value is None:
                 output.append(
-                    f"{display_path}-{number}-"
-                    f"{_clip(lines[number - 1], options.max_line_chars)}"
+                    f"{display_path}-{number}-{_clip(lines[number - 1], options.max_line_chars)}"
                 )
             else:
                 column, line = value
                 output.append(
-                    f"{display_path}:{number}:{column}:"
-                    f"{_clip(line, options.max_line_chars)}"
+                    f"{display_path}:{number}:{column}:{_clip(line, options.max_line_chars)}"
                 )
         if truncated:
             break
@@ -212,10 +203,7 @@ def run_grep(options: GrepOptions) -> str:
     if not output:
         output.append("No matches.")
     if truncated:
-        output.append(
-            f"Stopped after {options.max_results} matches; "
-            "narrow the path or pattern."
-        )
+        output.append(f"Stopped after {options.max_results} matches; narrow the path or pattern.")
     if walk_truncated:
         output.append("Search truncated after the walk-entry limit.")
     if skipped:

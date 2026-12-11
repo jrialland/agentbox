@@ -90,9 +90,7 @@ async def test_explicit_skill_activation(tmp_path):
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r1", name="role"))
         s.add(Permission(id="p0", name="sessions:create"))
         await s.flush()
@@ -123,14 +121,10 @@ async def test_explicit_skill_activation(tmp_path):
         engine=engine,
         session_factory=factory,
     )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     try:
         token = (
-            await client.post(
-                "/auth/login", json={"username": "alice", "password": "pw"}
-            )
+            await client.post("/auth/login", json={"username": "alice", "password": "pw"})
         ).json()["access_token"]
         h = {"Authorization": f"Bearer {token}"}
         ok = await client.post(
@@ -165,9 +159,7 @@ async def test_skills_endpoints(tmp_path):
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r1", name="role"))
         for i, p in enumerate(["agents:create", "agents:read"]):
             s.add(Permission(id=f"p{i}", name=p))
@@ -181,14 +173,10 @@ async def test_skills_endpoints(tmp_path):
         engine=engine,
         session_factory=factory,
     )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     try:
         token = (
-            await client.post(
-                "/auth/login", json={"username": "alice", "password": "pw"}
-            )
+            await client.post("/auth/login", json={"username": "alice", "password": "pw"})
         ).json()["access_token"]
         h = {"Authorization": f"Bearer {token}"}
         put = await client.put(
@@ -196,9 +184,7 @@ async def test_skills_endpoints(tmp_path):
         )
         assert put.status_code == 200
         listed = await client.get("/skills", headers=h)
-        assert any(
-            x["name"] == "demo" and x["scope"] == "user" for x in listed.json()
-        )
+        assert any(x["name"] == "demo" and x["scope"] == "user" for x in listed.json())
         got = await client.get("/skills/demo", headers=h)
         assert "# Demo" in got.json()["body"]
         bad = await client.put(

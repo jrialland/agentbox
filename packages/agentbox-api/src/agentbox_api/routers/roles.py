@@ -125,10 +125,10 @@ async def update_role(
             raise HTTPException(status_code=404, detail="Not found")
         if body.name is not None:
             dup = (
-                await s.execute(
-                    select(Role).where(Role.name == body.name, Role.id != rid)
-                )
-            ).scalars().first()
+                (await s.execute(select(Role).where(Role.name == body.name, Role.id != rid)))
+                .scalars()
+                .first()
+            )
             if dup is not None:
                 raise HTTPException(status_code=409, detail="Role already exists")
             role.name = body.name
@@ -155,12 +155,16 @@ async def get_role_permissions(
     """
     async with request.app.state.session_factory() as s:
         rows = (
-            await s.execute(
-                select(Permission)
-                .join(RolePermissionLink)
-                .where(RolePermissionLink.role_id == rid)
+            (
+                await s.execute(
+                    select(Permission)
+                    .join(RolePermissionLink)
+                    .where(RolePermissionLink.role_id == rid)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
     return rows
 
 
@@ -185,19 +189,23 @@ async def set_role_permissions(
             raise HTTPException(status_code=404, detail="Not found")
         if body.permission_ids:
             found = (
-                await s.execute(
-                    select(Permission.id).where(
-                        Permission.id.in_(body.permission_ids)  # ty: ignore[missing-attribute]
+                (
+                    await s.execute(
+                        select(Permission.id).where(
+                            Permission.id.in_(body.permission_ids)  # ty: ignore[missing-attribute]
+                        )
                     )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             if set(found) != set(body.permission_ids):
                 raise HTTPException(status_code=400, detail="Unknown permission id")
         existing = (
-            await s.execute(
-                select(RolePermissionLink).where(RolePermissionLink.role_id == rid)
-            )
-        ).scalars().all()
+            (await s.execute(select(RolePermissionLink).where(RolePermissionLink.role_id == rid)))
+            .scalars()
+            .all()
+        )
         for link in existing:
             await s.delete(link)
         for pid in body.permission_ids:
@@ -205,19 +213,21 @@ async def set_role_permissions(
         await s.commit()
         logger.info("role permissions set role={} count={}", rid, len(body.permission_ids))
         rows = (
-            await s.execute(
-                select(Permission)
-                .join(RolePermissionLink)
-                .where(RolePermissionLink.role_id == rid)
+            (
+                await s.execute(
+                    select(Permission)
+                    .join(RolePermissionLink)
+                    .where(RolePermissionLink.role_id == rid)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
     return rows
 
 
 @router.delete("/{rid}")
-async def delete_role(
-    rid: str, request: Request, _=Depends(require_permission("roles:manage"))
-):
+async def delete_role(rid: str, request: Request, _=Depends(require_permission("roles:manage"))):
     """Delete a role and detach it from users and permissions.
 
     Requires the ``roles:manage`` permission. Deleting a missing role is a
@@ -230,21 +240,24 @@ async def delete_role(
         role = (await s.execute(select(Role).where(Role.id == rid))).scalars().first()
         if role is not None:
             perm_links = (
-                await s.execute(
-                    select(RolePermissionLink).where(RolePermissionLink.role_id == rid)
+                (
+                    await s.execute(
+                        select(RolePermissionLink).where(RolePermissionLink.role_id == rid)
+                    )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             for link in perm_links:
                 await s.delete(link)
             user_links = (
-                await s.execute(
-                    select(UserRoleLink).where(UserRoleLink.role_id == rid)
-                )
-            ).scalars().all()
+                (await s.execute(select(UserRoleLink).where(UserRoleLink.role_id == rid)))
+                .scalars()
+                .all()
+            )
             for link in user_links:
                 await s.delete(link)
             await s.delete(role)
             await s.commit()
             logger.info("role deleted id={}", rid)
     return {"ok": True}
-

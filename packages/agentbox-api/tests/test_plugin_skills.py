@@ -38,9 +38,7 @@ def _write_plugin(root: pathlib.Path, name: str = "acme-tools") -> pathlib.Path:
 
 
 async def _setup(tmp_path):
-    engine, factory = create_engine_and_sessionmaker(
-        "sqlite+aiosqlite:///:memory:"
-    )
+    engine, factory = create_engine_and_sessionmaker("sqlite+aiosqlite:///:memory:")
     await init_db(engine)
     project = tmp_path / "project"
     project.mkdir()
@@ -56,11 +54,7 @@ async def _setup(tmp_path):
         s.add(Role(id="r1", name="role"))
         for index, name in enumerate(["agents:create", "agents:read"]):
             s.add(Permission(id=f"p{index}", name=name))
-            s.add(
-                RolePermissionLink(
-                    role_id="r1", permission_id=f"p{index}"
-                )
-            )
+            s.add(RolePermissionLink(role_id="r1", permission_id=f"p{index}"))
         s.add(UserRoleLink(user_id="u1", role_id="r1"))
         s.add(Provider(id="prov", name="test", kind="test"))
         await s.flush()
@@ -92,12 +86,8 @@ async def test_prepare_agent_exposes_namespaced_plugin_skill(tmp_path):
     engine, factory, project = await _setup(tmp_path)
     plugin = _write_plugin(tmp_path / "user")
     try:
-        service = PluginService(
-            factory, str(tmp_path / "user"), str(tmp_path / "data")
-        )
-        await service.set_enabled(
-            "acme-tools", "global", None, True, str(project)
-        )
+        service = PluginService(factory, str(tmp_path / "user"), str(tmp_path / "data"))
+        await service.set_enabled("acme-tools", "global", None, True, str(project))
         prepared = await prepare_agent(
             factory,
             "bot",
@@ -108,9 +98,7 @@ async def test_prepare_agent_exposes_namespaced_plugin_skill(tmp_path):
             plugins_user_dir=str(tmp_path / "user"),
             plugins_data_dir=str(tmp_path / "data"),
         )
-        skill = next(
-            item for item in prepared.skills if item.name == "acme-tools:review"
-        )
+        skill = next(item for item in prepared.skills if item.name == "acme-tools:review")
         assert skill.scope == "plugin"
         assert skill.plugin == "acme-tools"
         assert plugin.resolve() in prepared.plugin_roots
@@ -124,12 +112,8 @@ async def test_prepare_agent_exposes_namespaced_plugin_skill(tmp_path):
 async def test_skills_api_rejects_plugin_edits(tmp_path):
     engine, factory, project = await _setup(tmp_path)
     _write_plugin(tmp_path / "user")
-    service = PluginService(
-        factory, str(tmp_path / "user"), str(tmp_path / "data")
-    )
-    await service.set_enabled(
-        "acme-tools", "global", None, True, str(project)
-    )
+    service = PluginService(factory, str(tmp_path / "user"), str(tmp_path / "data"))
+    await service.set_enabled("acme-tools", "global", None, True, str(project))
     app = create_app(
         Settings(
             jwt_secret="s" * 32,
@@ -140,21 +124,16 @@ async def test_skills_api_rejects_plugin_edits(tmp_path):
         engine=engine,
         session_factory=factory,
     )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     try:
         token = (
-            await client.post(
-                "/auth/login", json={"username": "alice", "password": "pw"}
-            )
+            await client.post("/auth/login", json={"username": "alice", "password": "pw"})
         ).json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
         listed = await client.get("/skills?project_id=prj", headers=headers)
         assert listed.status_code == 200
         assert any(
-            item["name"] == "acme-tools:review"
-            and item["scope"] == "plugin"
+            item["name"] == "acme-tools:review" and item["scope"] == "plugin"
             for item in listed.json()
         )
         put = await client.put(
@@ -163,9 +142,7 @@ async def test_skills_api_rejects_plugin_edits(tmp_path):
             headers=headers,
         )
         assert put.status_code == 400
-        delete = await client.delete(
-            "/skills/acme-tools:review", headers=headers
-        )
+        delete = await client.delete("/skills/acme-tools:review", headers=headers)
         assert delete.status_code == 400
     finally:
         await client.aclose()

@@ -40,9 +40,7 @@ class Role(SQLModel, table=True):
 
     id: str = Field(sa_column=Column(String(32), primary_key=True))
     name: str = Field(sa_column=Column(String(255), nullable=False))
-    description: str | None = Field(
-        default=None, sa_column=Column(String(255), nullable=True)
-    )
+    description: str | None = Field(default=None, sa_column=Column(String(255), nullable=True))
 
 
 class Permission(SQLModel, table=True):
@@ -50,9 +48,7 @@ class Permission(SQLModel, table=True):
 
     id: str = Field(sa_column=Column(String(32), primary_key=True))
     name: str = Field(sa_column=Column(String(255), nullable=False))
-    description: str | None = Field(
-        default=None, sa_column=Column(String(255), nullable=True)
-    )
+    description: str | None = Field(default=None, sa_column=Column(String(255), nullable=True))
 
 
 class RolePermissionLink(SQLModel, table=True):
@@ -61,9 +57,7 @@ class RolePermissionLink(SQLModel, table=True):
     # Composite primary key; both foreign keys cascade so a deleted role or
     # permission cannot leave a dangling grant behind.
     role_id: str = Field(
-        sa_column=Column(
-            String(32), ForeignKey("role.id", ondelete="CASCADE"), primary_key=True
-        )
+        sa_column=Column(String(32), ForeignKey("role.id", ondelete="CASCADE"), primary_key=True)
     )
     permission_id: str = Field(
         sa_column=Column(
@@ -80,14 +74,10 @@ class UserRoleLink(SQLModel, table=True):
     # Composite primary key; cascading deletes keep role membership consistent
     # when either the user or the role is removed.
     user_id: str = Field(
-        sa_column=Column(
-            String(32), ForeignKey("user.id", ondelete="CASCADE"), primary_key=True
-        )
+        sa_column=Column(String(32), ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
     )
     role_id: str = Field(
-        sa_column=Column(
-            String(32), ForeignKey("role.id", ondelete="CASCADE"), primary_key=True
-        )
+        sa_column=Column(String(32), ForeignKey("role.id", ondelete="CASCADE"), primary_key=True)
     )
 
 
@@ -113,12 +103,8 @@ class ApiKey(SQLModel, table=True):
         )
     )
     key_hash: str = Field(sa_column=Column(String(128), nullable=False))
-    expires_at: datetime | None = Field(
-        default=None, sa_column=Column(UTCDateTime, nullable=True)
-    )
-    revoked_at: datetime | None = Field(
-        default=None, sa_column=Column(UTCDateTime, nullable=True)
-    )
+    expires_at: datetime | None = Field(default=None, sa_column=Column(UTCDateTime, nullable=True))
+    revoked_at: datetime | None = Field(default=None, sa_column=Column(UTCDateTime, nullable=True))
     created_at: datetime = Field(
         default_factory=utcnow, sa_column=Column(UTCDateTime, nullable=False)
     )
@@ -131,8 +117,6 @@ class ApiKeyScope(SQLModel, table=True):
     # composite-key scope table; scopes cascade with their parent key.
     __tablename__ = "apikey_scope"
     api_key_id: str = Field(
-        sa_column=Column(
-            String(32), ForeignKey("apikey.id", ondelete="CASCADE"), primary_key=True
-        )
+        sa_column=Column(String(32), ForeignKey("apikey.id", ondelete="CASCADE"), primary_key=True)
     )
     scope: str = Field(sa_column=Column(String(255), primary_key=True))

@@ -113,9 +113,7 @@ async def read_resource_for_app(
     Returns:
         The resource read result from the toolset.
     """
-    toolset, owned = await _toolset(
-        manager, session_id, project_root, spec, server_id, extra_roots
-    )
+    toolset, owned = await _toolset(manager, session_id, project_root, spec, server_id, extra_roots)
     try:
         if owned:
             async with toolset:
@@ -155,9 +153,7 @@ async def call_tool_for_app(
     Returns:
         The tool call result from the toolset.
     """
-    toolset, owned = await _toolset(
-        manager, session_id, project_root, spec, server_id, extra_roots
-    )
+    toolset, owned = await _toolset(manager, session_id, project_root, spec, server_id, extra_roots)
     try:
         if owned:
             async with toolset:

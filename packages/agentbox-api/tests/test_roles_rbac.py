@@ -19,9 +19,7 @@ async def _setup():
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r1", name="admin"))
         s.add(Permission(id="perm1", name="roles:manage"))
         await s.flush()
@@ -31,12 +29,8 @@ async def _setup():
         s.add(Role(id="r2", name="viewer"))
         s.add(Permission(id="perm2", name="projects:read"))
         await s.commit()
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client, factory
 
 
@@ -51,9 +45,7 @@ async def test_role_update_and_assignment():
         h = await _auth(client)
         r = await client.put("/roles/r2", json={"name": "reader"}, headers=h)
         assert r.json()["name"] == "reader"
-        r = await client.put(
-            "/roles/r2/permissions", json={"permission_ids": ["perm2"]}, headers=h
-        )
+        r = await client.put("/roles/r2/permissions", json={"permission_ids": ["perm2"]}, headers=h)
         assert r.status_code == 200
         r = await client.get("/roles/r2/permissions", headers=h)
         assert [p["name"] for p in r.json()] == ["projects:read"]
@@ -66,9 +58,7 @@ async def test_role_assignment_unknown_id_400():
     engine, client, _ = await _setup()
     try:
         h = await _auth(client)
-        r = await client.put(
-            "/roles/r2/permissions", json={"permission_ids": ["nope"]}, headers=h
-        )
+        r = await client.put("/roles/r2/permissions", json={"permission_ids": ["nope"]}, headers=h)
         assert r.status_code == 400
     finally:
         await client.aclose()
@@ -88,15 +78,19 @@ async def test_delete_role_cleans_links():
         await client.delete("/roles/r2", headers=h)
         async with factory() as s:
             links = (
-                await s.execute(
-                    select(RolePermissionLink).where(RolePermissionLink.role_id == "r2")
+                (
+                    await s.execute(
+                        select(RolePermissionLink).where(RolePermissionLink.role_id == "r2")
+                    )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             user_links = (
-                await s.execute(
-                    select(UserRoleLink).where(UserRoleLink.role_id == "r2")
-                )
-            ).scalars().all()
+                (await s.execute(select(UserRoleLink).where(UserRoleLink.role_id == "r2")))
+                .scalars()
+                .all()
+            )
         assert links == [] and user_links == []
     finally:
         await client.aclose()

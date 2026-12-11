@@ -88,9 +88,7 @@ async def model_read(s, model: Model) -> ModelRead:
     )
 
 
-async def replace_labels(
-    s, model_id: str, assignments: list[LabelAssignment]
-) -> None:
+async def replace_labels(s, model_id: str, assignments: list[LabelAssignment]) -> None:
     """Replace a model's label links with the given assignments.
 
     Args:
@@ -102,10 +100,10 @@ async def replace_labels(
         HTTPException: 400 if a label name is empty or too long.
     """
     existing = (
-        await s.execute(
-            select(ModelLabelLink).where(ModelLabelLink.model_id == model_id)
-        )
-    ).scalars().all()
+        (await s.execute(select(ModelLabelLink).where(ModelLabelLink.model_id == model_id)))
+        .scalars()
+        .all()
+    )
     for link in existing:
         await s.delete(link)
     wanted: dict[str, int] = {}
@@ -115,9 +113,7 @@ async def replace_labels(
             raise HTTPException(status_code=400, detail="Invalid label name")
         wanted[name] = assignment.priority
     for name, priority in wanted.items():
-        label = (
-            await s.execute(select(Label).where(Label.name == name))
-        ).scalars().first()
+        label = (await s.execute(select(Label).where(Label.name == name))).scalars().first()
         if label is None:
             label = Label(id=uuid.uuid4().hex, name=name)
             s.add(label)
@@ -126,9 +122,7 @@ async def replace_labels(
 
 
 @router.get("", response_model=list[ModelRead])
-async def list_models_endpoint(
-    request: Request, _=Depends(require_permission("providers:read"))
-):
+async def list_models_endpoint(request: Request, _=Depends(require_permission("providers:read"))):
     """List all models with their labels.
 
     Requires the ``providers:read`` permission.
@@ -157,17 +151,23 @@ async def create_model(
     """
     async with request.app.state.session_factory() as s:
         provider = (
-            await s.execute(select(Provider).where(Provider.id == body.provider_id))
-        ).scalars().first()
+            (await s.execute(select(Provider).where(Provider.id == body.provider_id)))
+            .scalars()
+            .first()
+        )
         if provider is None:
             raise HTTPException(status_code=404, detail="Provider not found")
         dup = (
-            await s.execute(
-                select(Model).where(
-                    Model.provider_id == body.provider_id, Model.name == body.name
+            (
+                await s.execute(
+                    select(Model).where(
+                        Model.provider_id == body.provider_id, Model.name == body.name
+                    )
                 )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
         if dup is not None:
             raise HTTPException(status_code=409, detail="Model already exists")
         model = Model(
@@ -227,16 +227,14 @@ async def delete_model(
         model = (await s.execute(select(Model).where(Model.id == mid))).scalars().first()
         if model is None:
             raise HTTPException(status_code=404, detail="Not found")
-        in_use = (
-            await s.execute(select(Agent).where(Agent.model_id == mid))
-        ).scalars().first()
+        in_use = (await s.execute(select(Agent).where(Agent.model_id == mid))).scalars().first()
         if in_use is not None:
             raise HTTPException(status_code=409, detail="Model in use")
         links = (
-            await s.execute(
-                select(ModelLabelLink).where(ModelLabelLink.model_id == mid)
-            )
-        ).scalars().all()
+            (await s.execute(select(ModelLabelLink).where(ModelLabelLink.model_id == mid)))
+            .scalars()
+            .all()
+        )
         for link in links:
             await s.delete(link)
         await s.delete(model)

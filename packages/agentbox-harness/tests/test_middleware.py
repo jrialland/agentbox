@@ -13,9 +13,7 @@ def _ctx() -> RunContext:
         store=InMemoryMessageLogStore(),
         head_id=None,
     )
-    return RunContext(
-        session=session, model=TestModel(), bus=EventBus(), prompt="hi"
-    )
+    return RunContext(session=session, model=TestModel(), bus=EventBus(), prompt="hi")
 
 
 class Fake:

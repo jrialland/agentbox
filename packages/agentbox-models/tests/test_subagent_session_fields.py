@@ -41,8 +41,10 @@ async def test_subagent_session_fields_roundtrip():
             await s.commit()
         async with factory() as s:
             child = (
-                await s.execute(select(SessionRow).where(SessionRow.id == "child"))
-            ).scalars().first()
+                (await s.execute(select(SessionRow).where(SessionRow.id == "child")))
+                .scalars()
+                .first()
+            )
         assert child is not None
         assert child.parent_session_id == "parent"
         assert child.subagent_session_status == "running"

@@ -34,9 +34,7 @@ async def _setup(tmp_path):
             )
         )
         s.add(Role(id="r_u1", name="role"))
-        for i, p in enumerate(
-            ["sessions:create", "sessions:read", "agents:create", "agents:read"]
-        ):
+        for i, p in enumerate(["sessions:create", "sessions:read", "agents:create", "agents:read"]):
             s.add(Permission(id=f"p{i}_u1", name=p))
             await s.flush()
             s.add(RolePermissionLink(role_id="r_u1", permission_id=f"p{i}_u1"))
@@ -63,9 +61,7 @@ async def _setup(tmp_path):
         s.add(SessionRow(id="s1", project_id="prj", agent_id="ag"))
         await s.commit()
     app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client
 
 
@@ -97,9 +93,7 @@ async def test_stdio_server_is_reused_across_turns(tmp_path):
 
         await client.post("/sessions/s1/messages", json={"content": "hi"}, headers=h)
         first = get_mcp_session_manager()._entries["s1"].toolsets[0]
-        await client.post(
-            "/sessions/s1/messages", json={"content": "again"}, headers=h
-        )
+        await client.post("/sessions/s1/messages", json={"content": "again"}, headers=h)
         second = get_mcp_session_manager()._entries["s1"].toolsets[0]
         assert first is second
     finally:
@@ -117,17 +111,13 @@ async def test_broken_server_emits_warning_and_run_succeeds(tmp_path):
             json={
                 "name": "agent",
                 "model": "test-model",
-                "tool_bindings": [
-                    {"id": "broken", "command": "definitely-not-a-real-command-xyz"}
-                ],
+                "tool_bindings": [{"id": "broken", "command": "definitely-not-a-real-command-xyz"}],
             },
             headers=h,
         )
         assert r.status_code == 200
 
-        r = await client.post(
-            "/sessions/s1/messages", json={"content": "hi"}, headers=h
-        )
+        r = await client.post("/sessions/s1/messages", json={"content": "hi"}, headers=h)
         assert r.status_code == 200
         assert "mcp.warning" in r.text
         assert "broken" in r.text
@@ -146,9 +136,7 @@ async def test_delete_session_closes_mcp_process(tmp_path):
             json={
                 "name": "agent",
                 "model": "test-model",
-                "tool_bindings": [
-                    {"id": "echo", "command": sys.executable, "args": [str(SERVER)]}
-                ],
+                "tool_bindings": [{"id": "echo", "command": sys.executable, "args": [str(SERVER)]}],
             },
             headers=h,
         )

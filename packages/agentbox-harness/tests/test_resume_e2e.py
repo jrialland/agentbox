@@ -41,9 +41,7 @@ async def test_harness_passes_prior_history():
     harness = Harness(registry=reg, model=TestModel(), store_factory=InMemoryMessageLogStore)
     session = harness.start_session(_spec(), project_root=".", mode_name="agent")
 
-    await session.store.append(
-        Turn(id="u1", role="user", content="first question", parent_id=None)
-    )
+    await session.store.append(Turn(id="u1", role="user", content="first question", parent_id=None))
     await session.store.append(
         Turn(id="a1", role="assistant", content="first answer", parent_id="u1")
     )

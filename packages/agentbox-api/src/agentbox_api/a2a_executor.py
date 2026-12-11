@@ -47,8 +47,10 @@ def _text_chunk(event):
 async def _latest_leaf(factory, session_id: str):
     async with factory() as s:
         turns = (
-            await s.execute(select(TurnRow).where(TurnRow.session_id == session_id))
-        ).scalars().all()
+            (await s.execute(select(TurnRow).where(TurnRow.session_id == session_id)))
+            .scalars()
+            .all()
+        )
     if not turns:
         return None
     parents = {t.parent_id for t in turns if t.parent_id}
@@ -77,9 +79,7 @@ class AgentboxA2AExecutor(AgentExecutor):
         if uid:
             return uid
         async with self._factory() as s:
-            user = (
-                await s.execute(select(User).where(User.username == "admin"))
-            ).scalars().first()
+            user = (await s.execute(select(User).where(User.username == "admin"))).scalars().first()
         if user is None:
             raise RuntimeError("no user to own A2A projects")
         return user.id
@@ -115,11 +115,11 @@ class AgentboxA2AExecutor(AgentExecutor):
         workspace = self._settings.a2a_workspace
         async with self._factory() as s:
             project = (
-                await s.execute(select(Project).where(Project.path == workspace))
-            ).scalars().first()
-            extra_roots = (
-                await load_extra_roots(s, project.id) if project is not None else []
+                (await s.execute(select(Project).where(Project.path == workspace)))
+                .scalars()
+                .first()
             )
+            extra_roots = await load_extra_roots(s, project.id) if project is not None else []
         prepared = await prepare_agent(
             self._factory,
             self._agent_name,
@@ -132,9 +132,7 @@ class AgentboxA2AExecutor(AgentExecutor):
             web_config=web_config_from_settings(self._settings),
             extra_roots=extra_roots or None,
             compaction=compaction_config_from_settings(self._settings),
-            context_editing=context_editing_config_from_settings(
-                self._settings
-            ),
+            context_editing=context_editing_config_from_settings(self._settings),
             project_id=project.id if project is not None else None,
             plugins_user_dir=self._settings.plugins_user_dir,
             plugins_data_dir=self._settings.plugins_data_dir,
@@ -150,8 +148,10 @@ class AgentboxA2AExecutor(AgentExecutor):
                 )
                 s.add(project)
             existing = (
-                await s.execute(select(SessionRow).where(SessionRow.id == session_id))
-            ).scalars().first()
+                (await s.execute(select(SessionRow).where(SessionRow.id == session_id)))
+                .scalars()
+                .first()
+            )
             if existing is None:
                 s.add(
                     SessionRow(
@@ -176,9 +176,7 @@ class AgentboxA2AExecutor(AgentExecutor):
             compaction=compaction_config_from_settings(self._settings),
             subagent_session_runner=prepared.subagent_session_runner,
             reminders=lsp_reminders(),
-            context_editing=context_editing_config_from_settings(
-                self._settings
-            ),
+            context_editing=context_editing_config_from_settings(self._settings),
             plugin_hooks=prepared.plugin_hooks,
             tool_hooks=prepared.tool_hooks,
         )
@@ -253,4 +251,3 @@ class AgentboxA2AExecutor(AgentExecutor):
             run.cancel()
         updater = TaskUpdater(event_queue, context.task_id or "", context.context_id or "")
         await updater.cancel()
-

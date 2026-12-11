@@ -61,9 +61,7 @@ def _tool_answer(messages: list) -> str:
     )
 
 
-async def _run(
-    hooks: list, *, covered: frozenset[str] = COVERED, output: Any = "ok"
-) -> str:
+async def _run(hooks: list, *, covered: frozenset[str] = COVERED, output: Any = "ok") -> str:
     """Run one turn that calls ``echo`` once and return the tool answer.
 
     Args:
@@ -80,11 +78,7 @@ async def _run(
 
     async def stream_function(messages, info) -> Any:
         if not _has_tool_return(messages):
-            yield {
-                0: DeltaToolCall(
-                    name="echo", json_args='{"text": "hi"}', tool_call_id="call-1"
-                )
-            }
+            yield {0: DeltaToolCall(name="echo", json_args='{"text": "hi"}', tool_call_id="call-1")}
             return
         yield "done"
 

@@ -72,6 +72,7 @@ async def test_create_and_list_agent():
         assert "coder" in names
     await engine.dispose()
 
+
 async def _agent_client():
     engine, factory = create_engine_and_sessionmaker("sqlite+aiosqlite:///:memory:")
     await init_db(engine)
@@ -139,9 +140,7 @@ async def test_rejects_invalid_stdio_bindings():
             {
                 "name": "both",
                 "model": "test-model",
-                "tool_bindings": [
-                    {"id": "x", "command": "python", "server_url": "http://x"}
-                ],
+                "tool_bindings": [{"id": "x", "command": "python", "server_url": "http://x"}],
             },
             {
                 "name": "missing-id",

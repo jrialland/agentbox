@@ -16,9 +16,7 @@ def _plugin(
     plugin.mkdir(parents=True)
     manifest = {"$schema": PLUGIN_SCHEMA, "name": name}
     manifest.update(extra or {})
-    (plugin / "plugin.json").write_text(
-        json.dumps(manifest), encoding="utf-8"
-    )
+    (plugin / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
     return plugin
 
 
@@ -39,9 +37,7 @@ def _mcp(plugin: pathlib.Path, servers: dict) -> None:
 
 
 def _catalog(tmp_path: pathlib.Path) -> PluginCatalog:
-    return PluginCatalog(
-        str(tmp_path / "user"), str(tmp_path / "data")
-    )
+    return PluginCatalog(str(tmp_path / "user"), str(tmp_path / "data"))
 
 
 def test_discovers_valid_skill_and_stdio_server(tmp_path):
@@ -67,9 +63,7 @@ def test_discovers_valid_skill_and_stdio_server(tmp_path):
     assert loaded.skills[0].scoped_name == "acme-tools:review"
     server = loaded.mcp_servers[0]
     assert server.transport == "stdio"
-    assert server.command.endswith("bin\\server") or server.command.endswith(
-        "bin/server"
-    )
+    assert server.command.endswith("bin\\server") or server.command.endswith("bin/server")
     assert str(tmp_path / "data" / "acme-tools") in server.args[1]
     assert server.cwd == str(plugin.resolve())
     assert not [i for i in loaded.issues if i.severity == "fatal"]
@@ -87,16 +81,13 @@ def test_non_object_extensions_warns_but_loads(tmp_path):
     loaded = _catalog(tmp_path).discover(str(tmp_path / "project"), "p1")[0]
     assert loaded.manifest is not None
     assert any(
-        issue.component == "manifest" and issue.severity == "warning"
-        for issue in loaded.issues
+        issue.component == "manifest" and issue.severity == "warning" for issue in loaded.issues
     )
 
 
 def test_missing_or_unsupported_schema_is_fatal(tmp_path):
     plugin = _plugin(tmp_path / "user")
-    (plugin / "plugin.json").write_text(
-        json.dumps({"name": "acme-tools"}), encoding="utf-8"
-    )
+    (plugin / "plugin.json").write_text(json.dumps({"name": "acme-tools"}), encoding="utf-8")
     loaded = _catalog(tmp_path).discover(str(tmp_path / "project"), "p1")[0]
     assert loaded.manifest is None
     assert any(issue.severity == "fatal" for issue in loaded.issues)
@@ -117,17 +108,13 @@ def test_invalid_skill_is_skipped(tmp_path):
     loaded = _catalog(tmp_path).discover(str(tmp_path / "project"), "p1")[0]
     assert loaded.manifest is not None
     assert loaded.skills == ()
-    assert any(
-        issue.component.startswith("skill:") for issue in loaded.issues
-    )
+    assert any(issue.component.startswith("skill:") for issue in loaded.issues)
 
 
 def test_invalid_top_level_mcp_keeps_skills(tmp_path):
     plugin = _plugin(tmp_path / "user")
     _skill(plugin)
-    (plugin / "mcp.json").write_text(
-        json.dumps({"$schema": MCP_SCHEMA}), encoding="utf-8"
-    )
+    (plugin / "mcp.json").write_text(json.dumps({"$schema": MCP_SCHEMA}), encoding="utf-8")
     loaded = _catalog(tmp_path).discover(str(tmp_path / "project"), "p1")[0]
     assert loaded.manifest is not None
     assert loaded.skills

@@ -57,6 +57,7 @@ def test_build_agent_attaches_mcp_toolsets():
     mcp = [t for t in agent.toolsets if isinstance(t, MCPToolset)]
     assert len(mcp) == 1
 
+
 def test_build_agent_attaches_context_editing_capability():
     reg = ToolRegistry()
     agent = build_agent(

@@ -39,13 +39,7 @@ def _pair(call_id: str, name: str, result: str = LONG, args=None):
                 )
             ]
         ),
-        ModelRequest(
-            parts=[
-                ToolReturnPart(
-                    tool_name=name, content=result, tool_call_id=call_id
-                )
-            ]
-        ),
+        ModelRequest(parts=[ToolReturnPart(tool_name=name, content=result, tool_call_id=call_id)]),
     ]
 
 
@@ -81,9 +75,7 @@ def _prompt_items(message) -> list:
 def test_no_trigger_below_threshold():
     messages = _pair("1", "read_file", "small")
     config = ContextEditingConfig(trigger_tokens=10_000)
-    edited, stats = apply_context_edits(
-        messages, trigger_tokens=10_000, config=config
-    )
+    edited, stats = apply_context_edits(messages, trigger_tokens=10_000, config=config)
     assert edited == messages
     assert stats.triggered is False
 
@@ -96,9 +88,7 @@ def test_clears_oldest_and_keeps_last_three():
         keep_tool_results=3,
         keep_recent_messages=2,
     )
-    edited, stats = apply_context_edits(
-        messages, trigger_tokens=2_000, config=config
-    )
+    edited, stats = apply_context_edits(messages, trigger_tokens=2_000, config=config)
     assert stats.triggered is True
     assert stats.cleared_tool_results == 2
     assert _result(edited[1]) == config.placeholder
@@ -117,9 +107,7 @@ def test_keep_recent_messages_protects_tool_return():
         keep_tool_results=0,
         keep_recent_messages=6,
     )
-    edited, stats = apply_context_edits(
-        messages, trigger_tokens=2_000, config=config
-    )
+    edited, stats = apply_context_edits(messages, trigger_tokens=2_000, config=config)
     assert stats.cleared_tool_results == 3
     assert _result(edited[1]) == config.placeholder
     assert _result(edited[3]) == config.placeholder
@@ -138,9 +126,7 @@ def test_exclude_tools():
         keep_recent_messages=0,
         exclude_tools=("todo_list",),
     )
-    edited, stats = apply_context_edits(
-        messages, trigger_tokens=100, config=config
-    )
+    edited, stats = apply_context_edits(messages, trigger_tokens=100, config=config)
     assert stats.cleared_tool_results == 1
     assert _result(edited[1]).startswith(LONG)
     assert _result(edited[3]) == config.placeholder
@@ -154,9 +140,7 @@ def test_already_cleared_is_skipped():
         metadata={"context_editing": {"cleared": True}},
     )
     messages = [
-        ModelResponse(
-            parts=[ToolCallPart(tool_name="read_file", args={}, tool_call_id="1")]
-        ),
+        ModelResponse(parts=[ToolCallPart(tool_name="read_file", args={}, tool_call_id="1")]),
         ModelRequest(parts=[part]),
     ]
     config = ContextEditingConfig(
@@ -164,9 +148,7 @@ def test_already_cleared_is_skipped():
         keep_tool_results=0,
         keep_recent_messages=0,
     )
-    edited, stats = apply_context_edits(
-        messages, trigger_tokens=100, config=config
-    )
+    edited, stats = apply_context_edits(messages, trigger_tokens=100, config=config)
     assert stats.triggered is True
     assert stats.cleared_tool_results == 0
     assert _result(edited[1]) == LONG
@@ -187,11 +169,7 @@ def test_clear_tool_inputs_preserves_provider_fields():
             ]
         ),
         ModelRequest(
-            parts=[
-                ToolReturnPart(
-                    tool_name="write_file", content=LONG, tool_call_id="1"
-                )
-            ]
+            parts=[ToolReturnPart(tool_name="write_file", content=LONG, tool_call_id="1")]
         ),
     ]
     config = ContextEditingConfig(
@@ -201,9 +179,7 @@ def test_clear_tool_inputs_preserves_provider_fields():
         keep_recent_messages=0,
         clear_tool_inputs=True,
     )
-    edited, stats = apply_context_edits(
-        messages, trigger_tokens=100, config=config
-    )
+    edited, stats = apply_context_edits(messages, trigger_tokens=100, config=config)
     call = _call(edited[0])
     assert stats.cleared_tool_inputs == 1
     assert call.args == {}
@@ -239,9 +215,7 @@ def test_clears_old_binary_but_keeps_recent():
         keep_recent_messages=1,
         clear_binary=True,
     )
-    edited, stats = apply_context_edits(
-        [old, recent], trigger_tokens=100, config=config
-    )
+    edited, stats = apply_context_edits([old, recent], trigger_tokens=100, config=config)
     assert stats.cleared_binary_items == 1
     assert _prompt_items(edited[0])[1] == config.binary_placeholder
     assert isinstance(_prompt_items(edited[1])[1], BinaryContent)
@@ -259,9 +233,7 @@ def test_estimate_counts_binary():
             )
         ]
     )
-    assert estimate_messages_tokens([with_binary]) > estimate_messages_tokens(
-        [text_only]
-    )
+    assert estimate_messages_tokens([with_binary]) > estimate_messages_tokens([text_only])
 
 
 def test_target_ratio_stops_clearing():
@@ -272,9 +244,7 @@ def test_target_ratio_stops_clearing():
         keep_tool_results=0,
         keep_recent_messages=0,
     )
-    edited, stats = apply_context_edits(
-        messages, trigger_tokens=2_000, config=config
-    )
+    edited, stats = apply_context_edits(messages, trigger_tokens=2_000, config=config)
     target = int(2_000 * 0.9)
     assert stats.cleared_tool_results < 6
     assert stats.after_tokens <= target or stats.cleared_tool_results == 6
@@ -292,12 +262,8 @@ def test_processor_uses_context_window(monkeypatch):
             trigger_tokens=trigger_tokens,
         )
 
-    monkeypatch.setattr(
-        "agentbox_harness.context_editing.apply_context_edits", fake_apply
-    )
-    ctx = SimpleNamespace(
-        model=SimpleNamespace(profile={"context_window": 10_000})
-    )
+    monkeypatch.setattr("agentbox_harness.context_editing.apply_context_edits", fake_apply)
+    ctx = SimpleNamespace(model=SimpleNamespace(profile={"context_window": 10_000}))
     process = make_context_editing_processor(
         ContextEditingConfig(trigger_tokens=100_000, trigger_ratio=0.8)
     )
@@ -315,9 +281,7 @@ async def test_harness_forwards_context_editing(monkeypatch, tmp_path):
         kwargs.pop("context_editing", None)
         return real_build_agent(*args, **kwargs)
 
-    monkeypatch.setattr(
-        "agentbox_harness.harness.build_agent", fake_build_agent
-    )
+    monkeypatch.setattr("agentbox_harness.harness.build_agent", fake_build_agent)
     config = ContextEditingConfig()
     harness = Harness(
         registry=ToolRegistry(),
@@ -333,9 +297,7 @@ async def test_harness_forwards_context_editing(monkeypatch, tmp_path):
         mode_definitions=list(DEFAULT_MODES),
         model_binding=ModelBinding(model="test", provider="test"),
     )
-    session = harness.start_session(
-        spec, project_root=str(tmp_path), mode_name="agent"
-    )
+    session = harness.start_session(spec, project_root=str(tmp_path), mode_name="agent")
     outcome = await harness.run_turn(session, "hi", EventBus())
     assert outcome.status == "success"
     assert captured["context_editing"] is config
@@ -370,9 +332,7 @@ def test_processor_fails_open(monkeypatch):
     def boom(*args, **kwargs):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(
-        "agentbox_harness.context_editing.apply_context_edits", boom
-    )
+    monkeypatch.setattr("agentbox_harness.context_editing.apply_context_edits", boom)
     ctx = SimpleNamespace(model=SimpleNamespace(profile={}))
     messages = _pair("1", "read_file", "small")
     process = make_context_editing_processor(ContextEditingConfig())

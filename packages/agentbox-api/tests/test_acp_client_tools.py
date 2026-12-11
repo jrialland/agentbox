@@ -56,9 +56,7 @@ def _registry():
     reg = ToolRegistry()
     reg.register_native("read_text_file", server_read, required_flags=("read",))
     reg.register_native("read_file", server_read, required_flags=("read",))
-    reg.register_native(
-        "read_multiple_files", server_read_multiple, required_flags=("read",)
-    )
+    reg.register_native("read_multiple_files", server_read_multiple, required_flags=("read",))
     reg.register_native("write_file", server_write, required_flags=("write",))
     reg.register_native("append_file", server_append, required_flags=("write",))
     reg.register_native("edit_file", server_edit, required_flags=("write",))
@@ -135,22 +133,14 @@ async def test_write_and_composed_tools_use_client(tmp_path):
     assert await _tool(reg, "append_file")("a.txt", "!") == "Appended 1 bytes to a.txt"
     assert (tmp_path / "a.txt").read_text() == "old!"
 
-    assert (
-        await _tool(reg, "edit_file")("a.txt", [FileEdit("old", "NEW")])
-        == "Edited a.txt"
-    )
+    assert await _tool(reg, "edit_file")("a.txt", [FileEdit("old", "NEW")]) == "Edited a.txt"
     assert (tmp_path / "a.txt").read_text() == "NEW!"
 
-    diff = await _tool(reg, "edit_file")(
-        "a.txt", [FileEdit("NEW", "NEWER")], dry_run=True
-    )
+    diff = await _tool(reg, "edit_file")("a.txt", [FileEdit("NEW", "NEWER")], dry_run=True)
     assert "+NEWER" in diff
     assert (tmp_path / "a.txt").read_text() == "NEW!"
 
-    assert (
-        await _tool(reg, "copy_file")("a.txt", "c.txt")
-        == "Copied a.txt to c.txt"
-    )
+    assert await _tool(reg, "copy_file")("a.txt", "c.txt") == "Copied a.txt to c.txt"
     assert (tmp_path / "c.txt").read_text() == "NEW!"
     assert client.writes
 

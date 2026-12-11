@@ -22,9 +22,7 @@ async def _setup(tmp_path):
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r_u1", name="role"))
         for i, p in enumerate(["agents:create", "agents:read", "sessions:read"]):
             s.add(Permission(id=f"p{i}_u1", name=p))
@@ -50,9 +48,7 @@ async def _setup(tmp_path):
         engine=engine,
         session_factory=factory,
     )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client
 
 

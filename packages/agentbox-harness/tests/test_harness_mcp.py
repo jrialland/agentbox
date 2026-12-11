@@ -63,9 +63,7 @@ async def test_harness_prepare_mcp_uses_session_roots():
     result = await harness.prepare_mcp(session)
 
     assert result is manager.result
-    assert manager.calls == [
-        ("s1", [_spec().tool_bindings[0]], "/tmp/project", ["/tmp/extra"])
-    ]
+    assert manager.calls == [("s1", [_spec().tool_bindings[0]], "/tmp/project", ["/tmp/extra"])]
 
 
 async def test_harness_prepare_mcp_includes_plugin_roots():

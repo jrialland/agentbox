@@ -28,12 +28,16 @@ async def _load_activity(session, turn_id: str) -> dict | None:
     if row is None:
         return None
     tools = (
-        await session.execute(
-            select(TurnToolActivity)
-            .where(TurnToolActivity.turn_id == turn_id)
-            .order_by(TurnToolActivity.position)  # ty: ignore[invalid-argument-type]
+        (
+            await session.execute(
+                select(TurnToolActivity)
+                .where(TurnToolActivity.turn_id == turn_id)
+                .order_by(TurnToolActivity.position)  # ty: ignore[invalid-argument-type]
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     error = None
     # Surface an error object only when either error column is populated.
     if row.error_code is not None or row.error_message is not None:
@@ -166,12 +170,16 @@ class DatabaseMessageLogStore:
         """
         async with self._factory() as s:
             rows = (
-                await s.execute(
-                    select(TurnRow)
-                    .where(TurnRow.session_id == self._session_id)
-                    .order_by(TurnRow.created_at)  # ty: ignore[invalid-argument-type]
+                (
+                    await s.execute(
+                        select(TurnRow)
+                        .where(TurnRow.session_id == self._session_id)
+                        .order_by(TurnRow.created_at)  # ty: ignore[invalid-argument-type]
+                    )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             turns = []
             for row in rows:
                 turns.append(
@@ -201,9 +209,7 @@ class DatabaseMessageLogStore:
             KeyError: If no turn matches ``turn_id``.
         """
         async with self._factory() as s:
-            row = (
-                await s.execute(select(TurnRow).where(TurnRow.id == turn_id))
-            ).scalars().first()
+            row = (await s.execute(select(TurnRow).where(TurnRow.id == turn_id))).scalars().first()
             if row is None:
                 raise KeyError(turn_id)
             return Turn(

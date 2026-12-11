@@ -69,22 +69,14 @@ class RunActivityCollector:
             event: A harness or pydantic-ai streaming event.
         """
         now = time.monotonic()
-        if (
-            isinstance(event, PartStartEvent)
-            and isinstance(event.part, ThinkingPart)
-        ):
+        if isinstance(event, PartStartEvent) and isinstance(event.part, ThinkingPart):
             if self.reasoning_started_at is None:
                 self.reasoning_started_at = now
             self.reasoning_text = _preview(self.reasoning_text + event.part.content)
-        if (
-            isinstance(event, PartDeltaEvent)
-            and isinstance(event.delta, ThinkingPartDelta)
-        ):
+        if isinstance(event, PartDeltaEvent) and isinstance(event.delta, ThinkingPartDelta):
             if self.reasoning_started_at is None:
                 self.reasoning_started_at = now
-            self.reasoning_text = _preview(
-                self.reasoning_text + (event.delta.content_delta or "")
-            )
+            self.reasoning_text = _preview(self.reasoning_text + (event.delta.content_delta or ""))
         if (
             isinstance(event, PartEndEvent)
             and isinstance(event.part, ThinkingPart)
@@ -106,9 +98,7 @@ class RunActivityCollector:
             tool = self.tools.get(event.tool_call_id)
             if tool is not None:
                 tool.ended_at = now
-                tool.status = (
-                    "success" if event.part.outcome == "success" else "error"
-                )
+                tool.status = "success" if event.part.outcome == "success" else "error"
                 tool.result = _preview(event.part.content)
 
     def summary(self, status: str, error: dict | None = None) -> dict:
@@ -126,9 +116,7 @@ class RunActivityCollector:
         """
         reasoning_ms = self.reasoning_ms
         if self.reasoning_started_at is not None:
-            reasoning_ms += int(
-                (time.monotonic() - self.reasoning_started_at) * 1000
-            )
+            reasoning_ms += int((time.monotonic() - self.reasoning_started_at) * 1000)
         return {
             "status": status,
             "reasoning_ms": reasoning_ms,
@@ -138,8 +126,7 @@ class RunActivityCollector:
                     "name": tool.name,
                     "status": tool.status,
                     "duration_ms": int(
-                        ((tool.ended_at or time.monotonic()) - tool.started_at)
-                        * 1000
+                        ((tool.ended_at or time.monotonic()) - tool.started_at) * 1000
                     ),
                     "args": tool.args,
                     "result": tool.result,
@@ -148,4 +135,3 @@ class RunActivityCollector:
             ],
             "error": error,
         }
-

@@ -85,9 +85,7 @@ async def test_hooks_mutate_args_replace_result_and_inject_context(tmp_path):
         model=TestModel(),
         store_factory=InMemoryMessageLogStore,
     )
-    session = harness.start_session(
-        _spec(), project_root=str(tmp_path), mode_name="agent"
-    )
+    session = harness.start_session(_spec(), project_root=str(tmp_path), mode_name="agent")
 
     before = _command_hook(
         "before",
@@ -120,7 +118,7 @@ async def test_hooks_mutate_args_replace_result_and_inject_context(tmp_path):
         _script(
             tmp_path,
             "session.py",
-            "print('{\"context\": \"session-note\"}')\n",
+            'print(\'{"context": "session-note"}\')\n',
         ),
     )
     end_marker = tmp_path / "ended"
@@ -173,9 +171,7 @@ async def test_hooks_mutate_args_replace_result_and_inject_context(tmp_path):
     assert seen == [("hooked.txt", "x")]
 
     system_text = "\n".join(
-        str(getattr(part, "content", ""))
-        for message in captured[0]
-        for part in message.parts
+        str(getattr(part, "content", "")) for message in captured[0] for part in message.parts
     )
     assert "session-note" in system_text
 
@@ -208,9 +204,7 @@ async def test_before_tool_hook_can_deny(tmp_path):
         model=TestModel(),
         store_factory=InMemoryMessageLogStore,
     )
-    session = harness.start_session(
-        _spec(), project_root=str(tmp_path), mode_name="agent"
-    )
+    session = harness.start_session(_spec(), project_root=str(tmp_path), mode_name="agent")
     deny = _command_hook(
         "deny",
         "before_tool",

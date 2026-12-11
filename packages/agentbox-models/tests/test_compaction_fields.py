@@ -44,12 +44,8 @@ async def test_compaction_fields_roundtrip():
             )
             await s.commit()
         async with factory() as s:
-            model = (
-                await s.execute(select(Model).where(Model.id == "m1"))
-            ).scalars().first()
-            turn = (
-                await s.execute(select(TurnRow).where(TurnRow.id == "t1"))
-            ).scalars().first()
+            model = (await s.execute(select(Model).where(Model.id == "m1"))).scalars().first()
+            turn = (await s.execute(select(TurnRow).where(TurnRow.id == "t1"))).scalars().first()
         assert model is not None and model.context_window == 128_000
         assert turn is not None and turn.context_tokens == 42
     finally:

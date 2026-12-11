@@ -97,9 +97,7 @@ class McpSessionManager:
         async with lock:
             entry = self._entries.get(session_id)
             if entry is None:
-                entry = await self._create_entry(
-                    session_id, stdio, project_root, extra_roots
-                )
+                entry = await self._create_entry(session_id, stdio, project_root, extra_roots)
                 self._entries[session_id] = entry
             entry.last_used = self._clock()
             return SessionToolsets(list(entry.toolsets), list(entry.warnings))
@@ -119,10 +117,7 @@ class McpSessionManager:
             last_used=self._clock(),
         )
         results = await asyncio.gather(
-            *(
-                self._start(session_id, binding, project_root, extra_roots)
-                for binding in stdio
-            )
+            *(self._start(session_id, binding, project_root, extra_roots) for binding in stdio)
         )
         for toolset, warning in results:
             if toolset is not None:

@@ -40,9 +40,7 @@ async def test_login_wrong_password():
         s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         await s.commit()
 
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         r = await client.post("/auth/login", json={"username": "alice", "password": "bad"})

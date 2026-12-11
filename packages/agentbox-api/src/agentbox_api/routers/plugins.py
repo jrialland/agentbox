@@ -45,8 +45,8 @@ async def _project(request: Request, project_id: str | None) -> Project | None:
         return None
     async with request.app.state.session_factory() as s:
         project = (
-            await s.execute(select(Project).where(Project.id == project_id))
-        ).scalars().first()
+            (await s.execute(select(Project).where(Project.id == project_id))).scalars().first()
+        )
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
     return project
@@ -76,8 +76,7 @@ def _serialize(view: PluginView) -> dict:
             for skill in view.skills
         ],
         "mcp_servers": [
-            {"name": server.name, "transport": server.transport}
-            for server in view.mcp_servers
+            {"name": server.name, "transport": server.transport} for server in view.mcp_servers
         ],
         "hooks": [
             {
@@ -149,11 +148,7 @@ async def get_plugin(
         project.path if project else ".",
     )
     view = next(
-        (
-            item
-            for item in views
-            if item.name == name and item.scope == scope
-        ),
+        (item for item in views if item.name == name and item.scope == scope),
         None,
     )
     if view is None:
@@ -180,9 +175,7 @@ async def set_plugin_state(
     if body.scope not in {"global", "project"}:
         raise HTTPException(status_code=400, detail="Invalid plugin scope")
     if body.scope == "project" and not body.project_id:
-        raise HTTPException(
-            status_code=400, detail="project_id is required"
-        )
+        raise HTTPException(status_code=400, detail="project_id is required")
     project = await _project(request, body.project_id)
     try:
         view = await _service(request).set_enabled(

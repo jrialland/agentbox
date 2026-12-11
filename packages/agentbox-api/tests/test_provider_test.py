@@ -33,12 +33,10 @@ async def _app_with_provider_create():
         session.add(UserRoleLink(user_id="u1", role_id="r1"))
         await session.commit()
     app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
-    token = (
-        await client.post("/auth/login", json={"username": "alice", "password": "pw"})
-    ).json()["access_token"]
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    token = (await client.post("/auth/login", json={"username": "alice", "password": "pw"})).json()[
+        "access_token"
+    ]
     return engine, factory, client, {"Authorization": f"Bearer {token}"}
 
 
@@ -70,9 +68,7 @@ async def test_provider_test_returns_models_without_persisting(monkeypatch):
         assert body["sample_models"] == ["alpha", "beta", "gamma"]
         assert captured == {"kind": "deepseek", "key": "sk-test"}
         async with factory() as session:
-            count = (
-                await session.execute(select(func.count()).select_from(Provider))
-            ).scalar()
+            count = (await session.execute(select(func.count()).select_from(Provider))).scalar()
         assert count == 0
     finally:
         await client.aclose()

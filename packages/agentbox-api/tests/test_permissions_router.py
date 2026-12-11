@@ -19,9 +19,7 @@ async def _setup(perms=("roles:manage",)):
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r1", name="admin"))
         for i, p in enumerate(perms):
             s.add(Permission(id=f"p{i}", name=p))
@@ -30,12 +28,8 @@ async def _setup(perms=("roles:manage",)):
         await s.flush()
         s.add(UserRoleLink(user_id="u1", role_id="r1"))
         await s.commit()
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client, factory
 
 
@@ -55,9 +49,7 @@ async def test_permissions_crud():
         pid = r.json()["id"]
         r = await client.get("/permissions", headers=h)
         assert any(p["name"] == "agents:read" for p in r.json())
-        r = await client.put(
-            f"/permissions/{pid}", json={"description": "updated"}, headers=h
-        )
+        r = await client.put(f"/permissions/{pid}", json={"description": "updated"}, headers=h)
         assert r.json()["description"] == "updated"
         r = await client.delete(f"/permissions/{pid}", headers=h)
         assert r.status_code == 200
@@ -104,12 +96,14 @@ async def test_permission_delete_removes_role_links():
         await client.delete(f"/permissions/{pid}", headers=h)
         async with factory() as s:
             links = (
-                await s.execute(
-                    select(RolePermissionLink).where(
-                        RolePermissionLink.permission_id == pid
+                (
+                    await s.execute(
+                        select(RolePermissionLink).where(RolePermissionLink.permission_id == pid)
                     )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
         assert links == []
     finally:
         await client.aclose()

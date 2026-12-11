@@ -92,9 +92,7 @@ def _environ(environ: Mapping[str, str] | None = None) -> dict[str, str]:
     # overlaid by the real process environment so deployment variables win.
     if environ is not None:
         return {key: value for key, value in environ.items() if value is not None}
-    values = {
-        key: value for key, value in dotenv_values(".env").items() if value is not None
-    }
+    values = {key: value for key, value in dotenv_values(".env").items() if value is not None}
     values.update(os.environ)
     return values
 
@@ -139,9 +137,7 @@ def load_config_file(path: Path | str | None = None) -> AgentboxConfig:
     return AgentboxConfig.model_validate(data)
 
 
-def _apply_database_env(
-    settings: DatabaseSettings, environ: Mapping[str, str]
-) -> DatabaseSettings:
+def _apply_database_env(settings: DatabaseSettings, environ: Mapping[str, str]) -> DatabaseSettings:
     updates: dict[str, object] = {}
     # Only non-empty environment values override the TOML-backed settings.
     for env_name, field_name in {

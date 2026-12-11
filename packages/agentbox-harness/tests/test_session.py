@@ -3,9 +3,7 @@ from agentbox_harness.session import InMemoryMessageLogStore, Session, Turn
 
 async def test_branching_edit_keeps_history():
     store = InMemoryMessageLogStore()
-    session = Session(
-        session_id="s1", project_root=".", agent_spec=None, store=store, head_id=None
-    )
+    session = Session(session_id="s1", project_root=".", agent_spec=None, store=store, head_id=None)
 
     t1 = Turn(id="t1", role="user", content="q1", parent_id=None)
     t2 = Turn(id="t2", role="assistant", content="a1", parent_id="t1")

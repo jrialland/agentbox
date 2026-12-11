@@ -3,9 +3,7 @@ from agentbox_models.tables.core import PluginState
 
 
 async def test_plugin_state_round_trip(tmp_path):
-    engine, factory = create_engine_and_sessionmaker(
-        "sqlite+aiosqlite:///:memory:"
-    )
+    engine, factory = create_engine_and_sessionmaker("sqlite+aiosqlite:///:memory:")
     await init_db(engine)
     try:
         async with factory() as s:

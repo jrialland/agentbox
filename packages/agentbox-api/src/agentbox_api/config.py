@@ -94,9 +94,7 @@ class Settings(BaseSettings):
     context_editing_placeholder: str = (
         "[tool result cleared to save context; re-run the tool if needed]"
     )
-    context_editing_binary_placeholder: str = (
-        "[attachment omitted to save context]"
-    )
+    context_editing_binary_placeholder: str = "[attachment omitted to save context]"
     mcp_idle_ttl_seconds: float = 1800
     mcp_start_timeout_seconds: float = 30
     mcp_sweep_interval_seconds: float = 60

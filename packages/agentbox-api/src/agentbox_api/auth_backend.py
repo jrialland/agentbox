@@ -69,24 +69,34 @@ async def load_user_permissions(session, user_id: str) -> set[str]:
         roles grant no permissions.
     """
     role_ids = (
-        await session.execute(select(UserRoleLink.role_id).where(UserRoleLink.user_id == user_id))
-    ).scalars().all()
+        (await session.execute(select(UserRoleLink.role_id).where(UserRoleLink.user_id == user_id)))
+        .scalars()
+        .all()
+    )
     if not role_ids:
         return set()
     perm_ids = (
-        await session.execute(
-            select(RolePermissionLink.permission_id).where(
-                RolePermissionLink.role_id.in_(role_ids)  # ty: ignore[missing-attribute]
+        (
+            await session.execute(
+                select(RolePermissionLink.permission_id).where(
+                    RolePermissionLink.role_id.in_(role_ids)  # ty: ignore[missing-attribute]
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if not perm_ids:
         return set()
     perms = (
-        await session.execute(
-            select(Permission.name).where(Permission.id.in_(perm_ids))  # ty: ignore[missing-attribute]
+        (
+            await session.execute(
+                select(Permission.name).where(Permission.id.in_(perm_ids))  # ty: ignore[missing-attribute]
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return set(perms)
 
 
@@ -145,13 +155,15 @@ class JWTAuthenticationBackend(AuthenticationBackend):
             # API keys are stored only as SHA-256 hashes, so compare the hash of
             # the presented token and never the raw secret.
             key_row = (
-                await s.execute(select(ApiKey).where(ApiKey.key_hash == hash_api_key(token)))
-            ).scalars().first()
+                (await s.execute(select(ApiKey).where(ApiKey.key_hash == hash_api_key(token))))
+                .scalars()
+                .first()
+            )
             if key_row is None:
                 return None
             user = (
-                await s.execute(select(User).where(User.id == key_row.user_id))
-            ).scalars().first()
+                (await s.execute(select(User).where(User.id == key_row.user_id))).scalars().first()
+            )
             if user is None:
                 return None
             expires = key_row.expires_at
@@ -164,6 +176,4 @@ class JWTAuthenticationBackend(AuthenticationBackend):
             ):
                 return None
             scopes = await load_scopes(s, key_row.id)
-            return AuthCredentials(scopes=scopes), CurrentUser(
-                user.id, user.username, set(scopes)
-            )
+            return AuthCredentials(scopes=scopes), CurrentUser(user.id, user.username, set(scopes))
