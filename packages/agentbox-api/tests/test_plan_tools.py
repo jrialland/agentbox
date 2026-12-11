@@ -36,8 +36,12 @@ async def _tools():
 async def _items(factory):
     async with factory() as s:
         return (
-            await s.execute(select(PlanItem).order_by(PlanItem.position))  # ty: ignore[invalid-argument-type]
-        ).scalars().all()
+            (
+                await s.execute(select(PlanItem).order_by(PlanItem.position))  # ty: ignore[invalid-argument-type]
+            )
+            .scalars()
+            .all()
+        )
 
 
 async def test_add_list_update_complete_and_clear():
@@ -50,9 +54,7 @@ async def test_add_list_update_complete_and_clear():
         listing = await tools["todo_list"]()
         assert "first" in listing
         assert "second" in listing
-        await tools["todo_update"](
-            items[0].id, content="renamed", status="in_progress"
-        )
+        await tools["todo_update"](items[0].id, content="renamed", status="in_progress")
         assert (await _items(factory))[0].content == "renamed"
         await tools["todo_complete"](items[1].id)
         assert (await _items(factory))[1].status == "completed"

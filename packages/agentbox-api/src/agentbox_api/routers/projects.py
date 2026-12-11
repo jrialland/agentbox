@@ -131,16 +131,11 @@ async def list_projects(request: Request, _=Depends(require_permission("projects
     factory = request.app.state.session_factory
     async with factory() as s:
         projects = list((await s.execute(select(Project))).scalars().all())
-        return [
-            _read(project, await load_extra_roots(s, project.id))
-            for project in projects
-        ]
+        return [_read(project, await load_extra_roots(s, project.id)) for project in projects]
 
 
 @router.get("/{pid}", response_model=ProjectRead)
-async def get_project(
-    pid: str, request: Request, _=Depends(require_permission("projects:read"))
-):
+async def get_project(pid: str, request: Request, _=Depends(require_permission("projects:read"))):
     """Get one project by id.
 
     Requires the ``projects:read`` permission.
@@ -204,11 +199,7 @@ async def delete_project(
     factory = request.app.state.session_factory
     async with factory() as s:
         session_ids = list(
-            (
-                await s.execute(
-                    select(SessionRow.id).where(SessionRow.project_id == pid)
-                )
-            )
+            (await s.execute(select(SessionRow.id).where(SessionRow.project_id == pid)))
             .scalars()
             .all()
         )

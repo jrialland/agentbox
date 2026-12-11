@@ -25,12 +25,16 @@ async def load_extra_roots(session, project_id: str) -> list[str]:
         Root paths in stored position order, or an empty list when none exist.
     """
     rows = (
-        await session.execute(
-            select(ProjectRoot)
-            .where(ProjectRoot.project_id == project_id)
-            .order_by(ProjectRoot.position)  # ty: ignore[invalid-argument-type]
+        (
+            await session.execute(
+                select(ProjectRoot)
+                .where(ProjectRoot.project_id == project_id)
+                .order_by(ProjectRoot.position)  # ty: ignore[invalid-argument-type]
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [row.path for row in rows]
 
 

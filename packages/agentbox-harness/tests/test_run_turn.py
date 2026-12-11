@@ -35,9 +35,7 @@ async def test_run_turn_records_assistant_turn():
     session = harness.start_session(_spec(), project_root=".", mode_name="agent")
 
     bus = EventBus()
-    outcome = await harness.run_turn(
-        session, "hello", bus=bus, model_override=TestModel()
-    )
+    outcome = await harness.run_turn(session, "hello", bus=bus, model_override=TestModel())
 
     assert outcome.status == "success"
     assert [t.role for t in await session.history()] == ["user", "assistant"]

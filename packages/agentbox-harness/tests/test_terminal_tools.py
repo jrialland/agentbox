@@ -44,9 +44,7 @@ async def test_run_command_timeout(tmp_path, manager):
 
 async def test_background_job_lifecycle(tmp_path, manager):
     tools = make_terminal_tools(manager, "s1", str(tmp_path), [tmp_path])
-    started = await tools["run_command"](
-        _py("import time; time.sleep(30)"), background=True
-    )
+    started = await tools["run_command"](_py("import time; time.sleep(30)"), background=True)
     match = re.search(r"Started job (\w+)", started)
     assert match
     job_id = match.group(1)
@@ -91,15 +89,11 @@ async def test_job_limit(tmp_path):
     manager = JobManager(max_jobs=1)
     tools = make_terminal_tools(manager, "s1", str(tmp_path), [tmp_path])
     try:
-        started = await tools["run_command"](
-            _py("import time; time.sleep(30)"), background=True
-        )
+        started = await tools["run_command"](_py("import time; time.sleep(30)"), background=True)
         match = re.search(r"Started job (\w+)", started)
         assert match
         job_id = match.group(1)
-        denied = await tools["run_command"](
-            _py("import time; time.sleep(30)"), background=True
-        )
+        denied = await tools["run_command"](_py("import time; time.sleep(30)"), background=True)
         assert "Job limit reached" in denied
         await tools["kill_job"](job_id)
     finally:
@@ -108,9 +102,7 @@ async def test_job_limit(tmp_path):
 
 async def test_kill_session_clears_jobs(tmp_path, manager):
     tools = make_terminal_tools(manager, "s1", str(tmp_path), [tmp_path])
-    started = await tools["run_command"](
-        _py("import time; time.sleep(30)"), background=True
-    )
+    started = await tools["run_command"](_py("import time; time.sleep(30)"), background=True)
     match = re.search(r"Started job (\w+)", started)
     assert match
     job_id = match.group(1)

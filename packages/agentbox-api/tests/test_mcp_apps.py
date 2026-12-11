@@ -31,9 +31,7 @@ async def _setup(tmp_path, mcp_url):
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r_u1", name="role"))
         for i, p in enumerate(["sessions:create", "sessions:read"]):
             s.add(Permission(id=f"p{i}_u1", name=p))
@@ -57,15 +55,11 @@ async def _setup(tmp_path, mcp_url):
         )
     )
     async with factory() as s:
-        agent = (
-            await s.execute(select(Agent).where(Agent.name == "agent"))
-        ).scalars().first()
+        agent = (await s.execute(select(Agent).where(Agent.name == "agent"))).scalars().first()
         s.add(SessionRow(id="s1", project_id="prj", agent_id=agent.id))
         await s.commit()
     app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client
 
 
@@ -86,9 +80,7 @@ async def test_app_tool_emits_activity_snapshot(tmp_path, mcp_server_url, monkey
     try:
         token = await _login(client)
         h = {"Authorization": f"Bearer {token}"}
-        r = await client.post(
-            "/sessions/s1/messages", json={"content": "show the app"}, headers=h
-        )
+        r = await client.post("/sessions/s1/messages", json={"content": "show the app"}, headers=h)
         assert r.status_code == 200
         body = r.text
         assert "ACTIVITY_SNAPSHOT" in body

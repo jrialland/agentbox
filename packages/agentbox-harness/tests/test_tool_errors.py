@@ -49,11 +49,7 @@ def _tool_answers(messages) -> str:
 
 async def _call_lookup_once(messages, info):
     if not _has_tool_return(messages):
-        yield {
-            0: DeltaToolCall(
-                name="lookup", json_args='{"path": "a"}', tool_call_id="call-1"
-            )
-        }
+        yield {0: DeltaToolCall(name="lookup", json_args='{"path": "a"}', tool_call_id="call-1")}
         return
     yield "done"
 

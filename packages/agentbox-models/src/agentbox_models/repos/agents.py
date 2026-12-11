@@ -57,9 +57,7 @@ async def _save_bindings(session, agent_id: str, bindings) -> None:
                 )
             )
             for flag in dict.fromkeys(binding.required_flags):
-                session.add(
-                    AgentToolBindingRequiredFlag(binding_id=binding_id, flag=flag)
-                )
+                session.add(AgentToolBindingRequiredFlag(binding_id=binding_id, flag=flag))
             continue
 
         session.add(
@@ -76,65 +74,75 @@ async def _save_bindings(session, agent_id: str, bindings) -> None:
             )
         )
         for index, value in enumerate(binding.args):
-            session.add(
-                AgentToolBindingArg(binding_id=binding_id, position=index, value=value)
-            )
+            session.add(AgentToolBindingArg(binding_id=binding_id, position=index, value=value))
         for key, value in binding.env.items():
-            session.add(
-                AgentToolBindingEnv(binding_id=binding_id, key=key, value=value)
-            )
+            session.add(AgentToolBindingEnv(binding_id=binding_id, key=key, value=value))
         for index, name in enumerate(binding.env_passthrough):
             session.add(
-                AgentToolBindingEnvPassthrough(
-                    binding_id=binding_id, position=index, name=name
-                )
+                AgentToolBindingEnvPassthrough(binding_id=binding_id, position=index, name=name)
             )
 
 
 async def _load_bindings(session, agent_id: str):
     rows = (
-        await session.execute(
-            select(AgentToolBinding)
-            .where(AgentToolBinding.agent_id == agent_id)
-            .order_by(AgentToolBinding.position)  # ty: ignore[invalid-argument-type]
+        (
+            await session.execute(
+                select(AgentToolBinding)
+                .where(AgentToolBinding.agent_id == agent_id)
+                .order_by(AgentToolBinding.position)  # ty: ignore[invalid-argument-type]
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     bindings = []
     for row in rows:
         if row.kind == "native":
             flags = (
-                await session.execute(
-                    select(AgentToolBindingRequiredFlag.flag)
-                    .where(AgentToolBindingRequiredFlag.binding_id == row.id)
-                    .order_by(AgentToolBindingRequiredFlag.flag)
+                (
+                    await session.execute(
+                        select(AgentToolBindingRequiredFlag.flag)
+                        .where(AgentToolBindingRequiredFlag.binding_id == row.id)
+                        .order_by(AgentToolBindingRequiredFlag.flag)
+                    )
                 )
-            ).scalars().all()
-            bindings.append(
-                NativeToolBinding(name=row.name or "", required_flags=tuple(flags))
+                .scalars()
+                .all()
             )
+            bindings.append(NativeToolBinding(name=row.name or "", required_flags=tuple(flags)))
             continue
 
         args = (
-            await session.execute(
-                select(AgentToolBindingArg.value)
-                .where(AgentToolBindingArg.binding_id == row.id)
-                .order_by(AgentToolBindingArg.position)  # ty: ignore[invalid-argument-type]
-            )
-        ).scalars().all()
-        env_rows = (
-            await session.execute(
-                select(AgentToolBindingEnv).where(
-                    AgentToolBindingEnv.binding_id == row.id
+            (
+                await session.execute(
+                    select(AgentToolBindingArg.value)
+                    .where(AgentToolBindingArg.binding_id == row.id)
+                    .order_by(AgentToolBindingArg.position)  # ty: ignore[invalid-argument-type]
                 )
             )
-        ).scalars().all()
-        passthrough = (
-            await session.execute(
-                select(AgentToolBindingEnvPassthrough.name)
-                .where(AgentToolBindingEnvPassthrough.binding_id == row.id)
-                .order_by(AgentToolBindingEnvPassthrough.position)  # ty: ignore[invalid-argument-type]
+            .scalars()
+            .all()
+        )
+        env_rows = (
+            (
+                await session.execute(
+                    select(AgentToolBindingEnv).where(AgentToolBindingEnv.binding_id == row.id)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
+        passthrough = (
+            (
+                await session.execute(
+                    select(AgentToolBindingEnvPassthrough.name)
+                    .where(AgentToolBindingEnvPassthrough.binding_id == row.id)
+                    .order_by(AgentToolBindingEnvPassthrough.position)  # ty: ignore[invalid-argument-type]
+                )
+            )
+            .scalars()
+            .all()
+        )
         bindings.append(
             McpToolBinding(
                 server_url=row.server_url or "",
@@ -172,12 +180,16 @@ async def _save_plugin_bindings(session, agent_id: str, bindings) -> None:
 
 async def _load_plugin_bindings(session, agent_id: str):
     rows = (
-        await session.execute(
-            select(AgentPluginMcpBinding)
-            .where(AgentPluginMcpBinding.agent_id == agent_id)
-            .order_by(AgentPluginMcpBinding.position)  # ty: ignore[invalid-argument-type]
+        (
+            await session.execute(
+                select(AgentPluginMcpBinding)
+                .where(AgentPluginMcpBinding.agent_id == agent_id)
+                .order_by(AgentPluginMcpBinding.position)  # ty: ignore[invalid-argument-type]
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [
         PluginMcpBinding(
             plugin=row.plugin,
@@ -202,29 +214,27 @@ async def _save_modes(session, agent_id: str, modes) -> None:
             )
         )
         for flag, enabled in mode.flags.items():
-            session.add(
-                AgentModeFlag(mode_id=mode_id, name=flag, enabled=bool(enabled))
-            )
+            session.add(AgentModeFlag(mode_id=mode_id, name=flag, enabled=bool(enabled)))
 
 
 async def _load_modes(session, agent_id: str) -> list[Mode]:
     rows = (
-        await session.execute(
-            select(AgentMode)
-            .where(AgentMode.agent_id == agent_id)
-            .order_by(AgentMode.position)  # ty: ignore[invalid-argument-type]
+        (
+            await session.execute(
+                select(AgentMode).where(AgentMode.agent_id == agent_id).order_by(AgentMode.position)  # ty: ignore[invalid-argument-type]
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     modes = []
     for row in rows:
         flags = (
-            await session.execute(
-                select(AgentModeFlag).where(AgentModeFlag.mode_id == row.id)
-            )
-        ).scalars().all()
-        modes.append(
-            Mode(name=row.name, flags={flag.name: flag.enabled for flag in flags})
+            (await session.execute(select(AgentModeFlag).where(AgentModeFlag.mode_id == row.id)))
+            .scalars()
+            .all()
         )
+        modes.append(Mode(name=row.name, flags={flag.name: flag.enabled for flag in flags}))
     return modes
 
 
@@ -264,21 +274,21 @@ class AgentRepository:
                     raise ValueError(f"No model for label: {label}")
             else:
                 model = (
-                    await s.execute(
-                        select(Model).where(Model.name == spec.model_binding.model)
-                    )
-                ).scalars().first()
+                    (await s.execute(select(Model).where(Model.name == spec.model_binding.model)))
+                    .scalars()
+                    .first()
+                )
                 if model is None:
                     raise ValueError(f"Unknown model: {spec.model_binding.model}")
             provider = (
-                await s.execute(
-                    select(Provider).where(Provider.id == model.provider_id)
-                )
-            ).scalars().first()
+                (await s.execute(select(Provider).where(Provider.id == model.provider_id)))
+                .scalars()
+                .first()
+            )
 
             existing = (
-                await s.execute(select(Agent).where(Agent.name == spec.name))
-            ).scalars().first()
+                (await s.execute(select(Agent).where(Agent.name == spec.name))).scalars().first()
+            )
             row = existing or Agent(
                 id=uuid.uuid4().hex,
                 name=spec.name,
@@ -296,17 +306,13 @@ class AgentRepository:
             # the transaction after every child row is written.
             await s.flush()
             await _save_bindings(s, row.id, spec.tool_bindings)
-            await _save_plugin_bindings(
-                s, row.id, spec.plugin_mcp_bindings
-            )
+            await _save_plugin_bindings(s, row.id, spec.plugin_mcp_bindings)
             await _save_modes(s, row.id, spec.mode_definitions)
             await s.commit()
             logger.info("agent saved name={}", spec.name)
         return spec.model_copy(
             update={
-                "model_binding": ModelBinding(
-                    model=model.name, provider=provider.name
-                ),
+                "model_binding": ModelBinding(model=model.name, provider=provider.name),
                 "model_label": label,
             }
         )
@@ -328,9 +334,7 @@ class AgentRepository:
             ValueError: If the row references a model that cannot be resolved.
         """
         async with self._factory() as s:
-            row = (
-                await s.execute(select(Agent).where(Agent.name == name))
-            ).scalars().first()
+            row = (await s.execute(select(Agent).where(Agent.name == name))).scalars().first()
             if row is None:
                 return None
             model = None
@@ -338,15 +342,17 @@ class AgentRepository:
                 model = await resolve_model_label(s, row.model_label)
             if model is None:
                 model = (
-                    await s.execute(select(Model).where(Model.id == row.model_id))
-                ).scalars().first()
+                    (await s.execute(select(Model).where(Model.id == row.model_id)))
+                    .scalars()
+                    .first()
+                )
             if model is None:
                 raise ValueError(f"Unknown model for agent: {name}")
             provider = (
-                await s.execute(
-                    select(Provider).where(Provider.id == model.provider_id)
-                )
-            ).scalars().first()
+                (await s.execute(select(Provider).where(Provider.id == model.provider_id)))
+                .scalars()
+                .first()
+            )
             return AgentSpec(
                 name=row.name,
                 description=row.description,
@@ -354,9 +360,7 @@ class AgentRepository:
                 tool_bindings=await _load_bindings(s, row.id),
                 plugin_mcp_bindings=await _load_plugin_bindings(s, row.id),
                 mode_definitions=await _load_modes(s, row.id),
-                model_binding=ModelBinding(
-                    model=model.name, provider=provider.name
-                ),
+                model_binding=ModelBinding(model=model.name, provider=provider.name),
                 model_label=row.model_label,
             )
 
@@ -398,9 +402,7 @@ class AgentRepository:
             IntegrityError: If a session still references the agent.
         """
         async with self._factory() as s:
-            row = (
-                await s.execute(select(Agent).where(Agent.name == name))
-            ).scalars().first()
+            row = (await s.execute(select(Agent).where(Agent.name == name))).scalars().first()
             if row is not None:
                 await s.delete(row)
                 await s.commit()

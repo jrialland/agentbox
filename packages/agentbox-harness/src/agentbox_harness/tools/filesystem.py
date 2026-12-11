@@ -87,17 +87,13 @@ def apply_file_edit(text: str, edit: FileEdit, newline: str) -> str:
     for index in range(len(text_lines) - count + 1):
         window = text_lines[index : index + count]
         if [line.strip() for line in window] == target:
-            new_lines = (
-                edit.new_text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
-            )
+            new_lines = edit.new_text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
             indented = []
             for offset, line in enumerate(new_lines):
                 reference = window[min(offset, len(window) - 1)]
                 indent = reference[: len(reference) - len(reference.lstrip())]
                 indented.append(indent + line.lstrip() if line.strip() else line)
-            return newline.join(
-                text_lines[:index] + indented + text_lines[index + count :]
-            )
+            return newline.join(text_lines[:index] + indented + text_lines[index + count :])
     raise ValueError(f"old_text not found: {edit.old_text!r}")
 
 
@@ -118,24 +114,16 @@ class FilesystemToolbox:
         media_max_bytes: int = 1_500_000,
     ):
         self.root_dir = pathlib.Path(root_dir).resolve()
-        write_roots = [
-            pathlib.Path(root).resolve() for root in (extra_write_roots or [])
-        ]
-        read_roots = [
-            pathlib.Path(root).resolve() for root in (extra_read_roots or [])
-        ]
+        write_roots = [pathlib.Path(root).resolve() for root in (extra_write_roots or [])]
+        read_roots = [pathlib.Path(root).resolve() for root in (extra_read_roots or [])]
         self._write_roots = [self.root_dir, *write_roots]
-        self._read_roots = list(
-            dict.fromkeys([self.root_dir, *write_roots, *read_roots])
-        )
+        self._read_roots = list(dict.fromkeys([self.root_dir, *write_roots, *read_roots]))
         self.media_max_dimension = media_max_dimension
         self.media_max_bytes = media_max_bytes
 
     async def _blocking(self, fn, *args, **kwargs):
         """Run a blocking callable in a worker thread with a timeout."""
-        return await asyncio.wait_for(
-            asyncio.to_thread(fn, *args, **kwargs), CALL_TIMEOUT_SECONDS
-        )
+        return await asyncio.wait_for(asyncio.to_thread(fn, *args, **kwargs), CALL_TIMEOUT_SECONDS)
 
     async def _resolve(self, path: str, *, write: bool = False) -> pathlib.Path:
         """Resolve a user path and verify it stays inside an allowed root."""
@@ -149,9 +137,7 @@ class FilesystemToolbox:
             # read set that includes extra read-only roots.
             roots = self._write_roots if write else self._read_roots
             if not any(resolved == root or root in resolved.parents for root in roots):
-                logger.warning(
-                    "path escapes root path={} root={}", path, self.root_dir
-                )
+                logger.warning("path escapes root path={} root={}", path, self.root_dir)
                 raise PathEscapesRootError(path)
             return resolved
 
@@ -215,13 +201,10 @@ class FilesystemToolbox:
             lambda: sorted(resolved.iterdir(), key=lambda entry: entry.name)
         )
         return "\n".join(
-            f"[{'DIR' if entry.is_dir() else 'FILE'}] {entry.name}"
-            for entry in entries
+            f"[{'DIR' if entry.is_dir() else 'FILE'}] {entry.name}" for entry in entries
         )
 
-    async def list_directory_with_sizes(
-        self, path: str, sort_by: str = "name"
-    ) -> str:
+    async def list_directory_with_sizes(self, path: str, sort_by: str = "name") -> str:
         """List immediate entries with file sizes and a directory total.
 
         Args:
@@ -305,9 +288,7 @@ class FilesystemToolbox:
             for entry in sorted(dir_path.iterdir(), key=lambda item: item.name):
                 counter += 1
                 if counter > MAX_WALK_ENTRIES:
-                    raise ValueError(
-                        f"stopped after visiting {MAX_WALK_ENTRIES} entries"
-                    )
+                    raise ValueError(f"stopped after visiting {MAX_WALK_ENTRIES} entries")
                 rel = f"{prefix}/{entry.name}".lstrip("/")
                 if _excluded(rel, entry.name, patterns):
                     continue
@@ -357,9 +338,7 @@ class FilesystemToolbox:
                     rel = directory if rel_dir == "." else f"{rel_dir}/{directory}"
                     counter += 1
                     if counter > MAX_WALK_ENTRIES:
-                        raise ValueError(
-                            f"stopped after visiting {MAX_WALK_ENTRIES} entries"
-                        )
+                        raise ValueError(f"stopped after visiting {MAX_WALK_ENTRIES} entries")
                     if not _excluded(rel, directory, patterns):
                         kept.append(directory)
                 dirnames[:] = kept
@@ -367,9 +346,7 @@ class FilesystemToolbox:
                     rel = filename if rel_dir == "." else f"{rel_dir}/{filename}"
                     counter += 1
                     if counter > MAX_WALK_ENTRIES:
-                        raise ValueError(
-                            f"stopped after visiting {MAX_WALK_ENTRIES} entries"
-                        )
+                        raise ValueError(f"stopped after visiting {MAX_WALK_ENTRIES} entries")
                     if _excluded(rel, filename, patterns):
                         continue
                     if fnmatch.fnmatch(rel, pattern):
@@ -514,9 +491,7 @@ class FilesystemToolbox:
         if any(target_resolved == root for root in self._write_roots):
             raise ValueError("Refusing to delete an allowed root")
         parent = target.parent.resolve()
-        if not any(
-            parent == root or root in parent.parents for root in self._write_roots
-        ):
+        if not any(parent == root or root in parent.parents for root in self._write_roots):
             raise PathEscapesRootError(path)
 
         def _delete() -> None:
@@ -572,18 +547,14 @@ class FilesystemToolbox:
                 )
             )
             return diff or "No changes"
-        await self._blocking(
-            lambda: resolved.write_bytes(updated.encode("utf-8"))
-        )
+        await self._blocking(lambda: resolved.write_bytes(updated.encode("utf-8")))
         return f"Edited {path}"
 
     def _optimize_image(self, data: bytes) -> tuple[bytes, int, int]:
         """Downscale and re-encode an image to fit the media size limits."""
         with Image.open(io.BytesIO(data)) as image:
             if image.mode not in ("RGB", "RGBA"):
-                image = image.convert(
-                    "RGBA" if "A" in image.getbands() else "RGB"
-                )
+                image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
             if max(image.size) > self.media_max_dimension:
                 image.thumbnail(
                     (self.media_max_dimension, self.media_max_dimension),
@@ -622,9 +593,7 @@ class FilesystemToolbox:
         media_type = mimetypes.guess_type(str(resolved))[0] or "application/octet-stream"
         if media_type.startswith("image/"):
             try:
-                png, width, height = await self._blocking(
-                    self._optimize_image, data
-                )
+                png, width, height = await self._blocking(self._optimize_image, data)
             except Exception:
                 return ToolReturn(
                     f"{path}: {len(data)} bytes, {media_type}",

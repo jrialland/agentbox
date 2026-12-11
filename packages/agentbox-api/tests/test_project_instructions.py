@@ -130,9 +130,7 @@ def test_read_failure_uses_last_known_content(
     assert second.content == "known guidance"
 
 
-def test_global_path_uses_home(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
-):
+def test_global_path_uses_home(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         project_instructions,
         "global_instructions_path",
@@ -215,9 +213,7 @@ async def test_discovers_nested_nearest_last(tmp_path: pathlib.Path):
     (project / "pkg" / "AGENTS.md").write_text("pkg", encoding="utf-8")
     (project / "pkg" / "web" / "AGENTS.md").write_text("web", encoding="utf-8")
 
-    found = project_instructions.discover_nested_agents(
-        str(project), "pkg/web/app.ts"
-    )
+    found = project_instructions.discover_nested_agents(str(project), "pkg/web/app.ts")
     assert [path.name for path in found] == ["AGENTS.md", "AGENTS.md"]
     assert [path.parent.name for path in found] == ["pkg", "web"]
 
@@ -244,9 +240,7 @@ async def test_nested_hook_reemits_changed_file(tmp_path: pathlib.Path):
     agents = project / "pkg" / "AGENTS.md"
     agents.write_text("old", encoding="utf-8")
     hook = project_instructions.make_project_instructions_hook(str(project), "s1")
-    ctx = ToolHookContext(
-        "read_text_file", {"path": "pkg/file.txt"}, "content"
-    )
+    ctx = ToolHookContext("read_text_file", {"path": "pkg/file.txt"}, "content")
     assert "old" in (await hook(ctx) or "")
     agents.write_text("new", encoding="utf-8")
     updated = await hook(ctx)
@@ -259,9 +253,7 @@ async def test_nested_hook_removal_notice(tmp_path: pathlib.Path):
     agents = project / "pkg" / "AGENTS.md"
     agents.write_text("pkg rules", encoding="utf-8")
     hook = project_instructions.make_project_instructions_hook(str(project), "s1")
-    ctx = ToolHookContext(
-        "read_text_file", {"path": "pkg/file.txt"}, "content"
-    )
+    ctx = ToolHookContext("read_text_file", {"path": "pkg/file.txt"}, "content")
     assert await hook(ctx) is not None
     agents.unlink()
     removed = await hook(ctx)
@@ -354,9 +346,7 @@ async def test_prepare_agent_registers_nested_hook(
     assert "pkg rules" not in output
     # The registry stores the tool itself; the nested-instructions hook is
     # offered its result by the tool hook capability, as ``build_agent`` does.
-    capability = ToolHookCapability(
-        prepared.tool_hooks, covered=frozenset({"read_text_file"})
-    )
+    capability = ToolHookCapability(prepared.tool_hooks, covered=frozenset({"read_text_file"}))
     result = await capability.after_tool_execute(
         None,  # ty: ignore[invalid-argument-type]
         call=ToolCallPart(tool_name="read_text_file", tool_call_id="call-1"),

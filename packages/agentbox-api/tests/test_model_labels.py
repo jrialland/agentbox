@@ -48,12 +48,8 @@ async def _setup():
         await s.flush()
         s.add(Model(id="m2", provider_id="prov", name="beta"))
         await s.commit()
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client, factory
 
 
@@ -79,9 +75,7 @@ async def test_assign_labels_case_folded_and_listed():
         assert r.status_code == 200
         body = r.json()
         assert body["name"] == "alpha"
-        assert body["labels"] == [
-            {"id": body["labels"][0]["id"], "name": "fast", "priority": 2}
-        ]
+        assert body["labels"] == [{"id": body["labels"][0]["id"], "name": "fast", "priority": 2}]
 
         r = await client.get("/labels", headers=h)
         assert r.status_code == 200
@@ -119,17 +113,13 @@ async def test_delete_model_and_provider_remove_links():
     engine, client, factory = await _setup()
     try:
         h = await _auth(client)
-        await client.put(
-            "/models/m1/labels", json={"labels": [{"label": "fast"}]}, headers=h
-        )
+        await client.put("/models/m1/labels", json={"labels": [{"label": "fast"}]}, headers=h)
         assert (await client.delete("/models/m1", headers=h)).status_code == 200
         async with factory() as s:
             links = (await s.execute(select(ModelLabelLink))).scalars().all()
             assert links == []
 
-        await client.put(
-            "/models/m2/labels", json={"labels": [{"label": "fast"}]}, headers=h
-        )
+        await client.put("/models/m2/labels", json={"labels": [{"label": "fast"}]}, headers=h)
         assert (await client.delete("/providers/prov", headers=h)).status_code == 200
         async with factory() as s:
             assert (await s.execute(select(ModelLabelLink))).scalars().all() == []
@@ -152,9 +142,7 @@ async def test_agent_binds_to_label_and_reresolves():
             json={"labels": [{"label": "fast", "priority": 1}]},
             headers=h,
         )
-        r = await client.post(
-            "/agents", json={"name": "a", "model_label": "fast"}, headers=h
-        )
+        r = await client.post("/agents", json={"name": "a", "model_label": "fast"}, headers=h)
         assert r.status_code == 200
         body = r.json()
         assert body["model_label"] == "fast"
@@ -182,9 +170,7 @@ async def test_agent_requires_exactly_one_model_reference():
     engine, client, _ = await _setup()
     try:
         h = await _auth(client)
-        assert (
-            await client.post("/agents", json={"name": "none"}, headers=h)
-        ).status_code == 400
+        assert (await client.post("/agents", json={"name": "none"}, headers=h)).status_code == 400
         assert (
             await client.post(
                 "/agents",
@@ -193,9 +179,7 @@ async def test_agent_requires_exactly_one_model_reference():
             )
         ).status_code == 400
         assert (
-            await client.post(
-                "/agents", json={"name": "bad", "model_label": "missing"}, headers=h
-            )
+            await client.post("/agents", json={"name": "bad", "model_label": "missing"}, headers=h)
         ).status_code == 400
     finally:
         await client.aclose()

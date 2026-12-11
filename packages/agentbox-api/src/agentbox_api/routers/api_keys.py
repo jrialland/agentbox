@@ -91,9 +91,7 @@ async def create_api_key(
     caller = set(request.auth.scopes) if request.auth is not None else set()
     disallowed = [s for s in scopes if s not in caller]
     if disallowed:
-        raise HTTPException(
-            status_code=400, detail=f"Unauthorized scopes: {', '.join(disallowed)}"
-        )
+        raise HTTPException(status_code=400, detail=f"Unauthorized scopes: {', '.join(disallowed)}")
     expires_at = _normalize_expiry(body.expires_at)
     raw = secrets.token_urlsafe(32)
     key = ApiKey(
@@ -113,9 +111,7 @@ async def create_api_key(
 
 
 @router.get("", response_model=list[ApiKeyRead])
-async def list_api_keys(
-    request: Request, _=Depends(require_permission("api_keys:manage"))
-):
+async def list_api_keys(request: Request, _=Depends(require_permission("api_keys:manage"))):
     """List the authenticated user's API keys.
 
     Requires the ``api_keys:manage`` permission. Only keys owned by the caller
@@ -126,10 +122,10 @@ async def list_api_keys(
     """
     async with request.app.state.session_factory() as s:
         rows = (
-            await s.execute(
-                select(ApiKey).where(ApiKey.user_id == request.user.identity)
-            )
-        ).scalars().all()
+            (await s.execute(select(ApiKey).where(ApiKey.user_id == request.user.identity)))
+            .scalars()
+            .all()
+        )
         return [_read(row, await load_scopes(s, row.id)) for row in rows]
 
 
@@ -146,9 +142,7 @@ async def revoke_api_key(
         ``{"ok": True}``, or 404 when the key does not belong to the caller.
     """
     async with request.app.state.session_factory() as s:
-        row = (
-            await s.execute(select(ApiKey).where(ApiKey.id == kid))
-        ).scalars().first()
+        row = (await s.execute(select(ApiKey).where(ApiKey.id == kid))).scalars().first()
         # Ownership is enforced here; a foreign key looks missing rather than
         # forbidden so callers cannot enumerate other users' keys.
         if row is None or row.user_id != request.user.identity:

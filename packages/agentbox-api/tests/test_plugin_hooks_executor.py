@@ -69,9 +69,7 @@ async def test_command_nonzero_is_error(tmp_path):
     script = tmp_path / "hook.py"
     script.write_text("raise SystemExit(2)", encoding="utf-8")
     with pytest.raises(HookExecutionError, match="exited with 2"):
-        await HookExecutor().execute(
-            _command_hook(script), _context(project_root=str(tmp_path))
-        )
+        await HookExecutor().execute(_command_hook(script), _context(project_root=str(tmp_path)))
 
 
 async def test_command_timeout_is_error(tmp_path):
@@ -86,9 +84,7 @@ async def test_command_output_cap(tmp_path):
     script = tmp_path / "hook.py"
     script.write_text("print('x' * 70000)", encoding="utf-8")
     with pytest.raises(HookExecutionError, match="exceeds limit"):
-        await HookExecutor().execute(
-            _command_hook(script), _context(project_root=str(tmp_path))
-        )
+        await HookExecutor().execute(_command_hook(script), _context(project_root=str(tmp_path)))
 
 
 async def test_command_env_and_cwd(tmp_path):
@@ -110,9 +106,7 @@ async def test_command_env_and_cwd(tmp_path):
             plugin_data=str(tmp_path / "data"),
         ),
     )
-    assert result.context == (
-        f"{tmp_path / 'plugin'}|{tmp_path / 'data'}|{tmp_path}"
-    )
+    assert result.context == (f"{tmp_path / 'plugin'}|{tmp_path / 'data'}|{tmp_path}")
 
 
 async def test_static_context_action():
@@ -147,9 +141,7 @@ async def test_http_json_response(monkeypatch):
         event="before_tool",
         action=HttpAction(type="http", url="http://localhost:9/check"),
     )
-    result = await HookExecutor().execute(
-        hook, HookContext(event="before_tool", session_id="s1")
-    )
+    result = await HookExecutor().execute(hook, HookContext(event="before_tool", session_id="s1"))
     assert result.context == "from http"
     assert result.decision == "deny"
     assert seen["url"] == "http://localhost:9/check"
@@ -181,9 +173,7 @@ async def test_http_redirect_is_not_followed(monkeypatch):
     def factory(**kwargs):
         return original(
             transport=httpx.MockTransport(
-                lambda request: httpx.Response(
-                    302, headers={"Location": "http://localhost:9/next"}
-                )
+                lambda request: httpx.Response(302, headers={"Location": "http://localhost:9/next"})
             ),
             **kwargs,
         )

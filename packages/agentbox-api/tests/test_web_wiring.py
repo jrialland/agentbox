@@ -62,9 +62,7 @@ async def test_prepare_agent_exposes_bound_web_tools(tmp_path):
             str(tmp_path / "skills"),
             web_config=WebToolConfig(search_provider="ddgs"),
         )
-        tools = prepared.registry.select_tools(
-            Mode(name="ask", flags={"write": False})
-        )
+        tools = prepared.registry.select_tools(Mode(name="ask", flags={"write": False}))
         names = {tool.__name__ for tool in tools}  # ty: ignore[missing-attribute]
         assert {"web_search", "fetch_url"} <= names
     finally:

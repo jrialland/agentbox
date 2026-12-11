@@ -89,9 +89,7 @@ async def test_edit_file(root):
 async def test_edit_file_dry_run(root):
     box = FilesystemToolbox(root)
     await box.write_file("f.txt", "hello world")
-    await box.edit_file(
-        "f.txt", [FileEdit(old_text="world", new_text="there")], dry_run=True
-    )
+    await box.edit_file("f.txt", [FileEdit(old_text="world", new_text="there")], dry_run=True)
     assert await box.read_text_file("f.txt") == "hello world"
 
 
@@ -270,9 +268,7 @@ async def test_read_media_file_downscales_image_to_png(root):
     Image.new("RGB", (4000, 2000), "red").save(buf, format="PNG")
     (root / "big.png").write_bytes(buf.getvalue())
 
-    box = FilesystemToolbox(
-        root, media_max_dimension=100, media_max_bytes=10_000_000
-    )
+    box = FilesystemToolbox(root, media_max_dimension=100, media_max_bytes=10_000_000)
     result = await box.read_media_file("big.png")
     assert "image/png" in result.return_value  # ty: ignore[unsupported-operator]
     content = result.content[0]  # ty: ignore[not-subscriptable]

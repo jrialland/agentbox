@@ -15,6 +15,7 @@ def test_settings_env(monkeypatch):
     assert s.jwt_secret.get_secret_value() == "e" * 32
     assert s.database_url == "sqlite+aiosqlite:///:memory:"
 
+
 def test_mcp_lifecycle_defaults():
     from agentbox_api.config import Settings
 

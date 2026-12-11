@@ -123,9 +123,7 @@ def _model(
         if first and fail_first:
             raise ModelContextWindowExceededError("test", "too long")
         if tool_call and not _has_tool_return(received[-1]):
-            yield {
-                0: DeltaToolCall(name="risky", json_args="{}", tool_call_id="call-1")
-            }
+            yield {0: DeltaToolCall(name="risky", json_args="{}", tool_call_id="call-1")}
             return
         yield "done"
 

@@ -127,13 +127,11 @@ async def create_session(
     factory = request.app.state.session_factory
     async with factory() as s:
         agent = (
-            await s.execute(select(Agent).where(Agent.name == body.agent_id))
-        ).scalars().first()
+            (await s.execute(select(Agent).where(Agent.name == body.agent_id))).scalars().first()
+        )
     if agent is None:
         raise HTTPException(status_code=404, detail="Agent not found")
-    session = SessionRow(
-        id=uuid.uuid4().hex, project_id=body.project_id, agent_id=agent.id
-    )
+    session = SessionRow(id=uuid.uuid4().hex, project_id=body.project_id, agent_id=agent.id)
     row = await SessionRepository(factory).create(session)
     logger.info("session created session={}", row.id)
     return row
@@ -152,12 +150,16 @@ async def list_sessions(request: Request, _=Depends(require_permission("sessions
     factory = request.app.state.session_factory
     async with factory() as s:
         rows = (
-            await s.execute(
-                select(SessionRow).where(
-                    SessionRow.parent_session_id.is_(None)  # ty: ignore[missing-attribute]
+            (
+                await s.execute(
+                    select(SessionRow).where(
+                        SessionRow.parent_session_id.is_(None)  # ty: ignore[missing-attribute]
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
     return list(rows)
 
 
@@ -173,9 +175,7 @@ class SessionDetail(BaseModel):
 
 
 @router.get("/{sid}", response_model=SessionDetail)
-async def get_session(
-    sid: str, request: Request, _=Depends(require_permission("sessions:read"))
-):
+async def get_session(sid: str, request: Request, _=Depends(require_permission("sessions:read"))):
     """Get one session's details.
 
     Requires the ``sessions:read`` permission.
@@ -184,14 +184,10 @@ async def get_session(
         The session detail, or 404 when it does not exist.
     """
     async with request.app.state.session_factory() as s:
-        row = (
-            await s.execute(select(SessionRow).where(SessionRow.id == sid))
-        ).scalars().first()
+        row = (await s.execute(select(SessionRow).where(SessionRow.id == sid))).scalars().first()
         if row is None:
             raise HTTPException(status_code=404, detail="Not found")
-        agent = (
-            await s.execute(select(Agent).where(Agent.id == row.agent_id))
-        ).scalars().first()
+        agent = (await s.execute(select(Agent).where(Agent.id == row.agent_id))).scalars().first()
     return SessionDetail(
         id=row.id,
         project_id=row.project_id,
@@ -241,9 +237,7 @@ async def delete_session(
     """
     factory = request.app.state.session_factory
     async with factory() as s:
-        row = (
-            await s.execute(select(SessionRow).where(SessionRow.id == sid))
-        ).scalars().first()
+        row = (await s.execute(select(SessionRow).where(SessionRow.id == sid))).scalars().first()
     if row is None:
         raise HTTPException(status_code=404, detail="Not found")
     await delete_session_data(factory, sid, request.app.state.media_store)
@@ -264,9 +258,7 @@ class MessageRead(BaseModel):
 
 
 @router.get("/{sid}/messages", response_model=list[MessageRead])
-async def list_messages(
-    sid: str, request: Request, _=Depends(require_permission("sessions:read"))
-):
+async def list_messages(sid: str, request: Request, _=Depends(require_permission("sessions:read"))):
     """List the active conversation chain for a session.
 
     Requires the ``sessions:read`` permission. The chain follows the most recent
@@ -370,9 +362,7 @@ async def upload_attachment(
     except Exception:
         media_store.delete(stored.storage_path)
         raise
-    return AttachmentRead(
-        id=attachment_id, media_type=stored.media_type, filename=filename
-    )
+    return AttachmentRead(id=attachment_id, media_type=stored.media_type, filename=filename)
 
 
 @router.get("/{sid}/attachments/{aid}")
@@ -422,14 +412,10 @@ class CallToolBody(BaseModel):
 async def _agent_spec(request: Request, sid: str):
     factory = request.app.state.session_factory
     async with factory() as s:
-        srow = (
-            await s.execute(select(SessionRow).where(SessionRow.id == sid))
-        ).scalars().first()
+        srow = (await s.execute(select(SessionRow).where(SessionRow.id == sid))).scalars().first()
         if srow is None:
             raise HTTPException(status_code=404, detail="Session not found")
-        agent = (
-            await s.execute(select(Agent).where(Agent.id == srow.agent_id))
-        ).scalars().first()
+        agent = (await s.execute(select(Agent).where(Agent.id == srow.agent_id))).scalars().first()
         if agent is None:
             raise HTTPException(status_code=404, detail="Agent not found")
     return await AgentRepository(factory).load(agent.name)
@@ -438,15 +424,11 @@ async def _agent_spec(request: Request, sid: str):
 async def _agent_spec_and_root(request: Request, sid: str):
     factory = request.app.state.session_factory
     async with factory() as s:
-        srow = (
-            await s.execute(select(SessionRow).where(SessionRow.id == sid))
-        ).scalars().first()
+        srow = (await s.execute(select(SessionRow).where(SessionRow.id == sid))).scalars().first()
         if srow is None:
             raise HTTPException(status_code=404, detail="Session not found")
         project = await s.get(Project, srow.project_id)
-        extra_roots = (
-            await load_extra_roots(s, project.id) if project is not None else []
-        )
+        extra_roots = await load_extra_roots(s, project.id) if project is not None else []
     settings = request.app.state.settings
     service = PluginService(
         factory,
@@ -454,9 +436,7 @@ async def _agent_spec_and_root(request: Request, sid: str):
         settings.plugins_data_dir,
     )
     plugin_roots = (
-        await service.plugin_roots(project.id, project.path)
-        if project is not None
-        else []
+        await service.plugin_roots(project.id, project.path) if project is not None else []
     )
     spec = await _agent_spec(request, sid)
     return (
@@ -572,20 +552,16 @@ async def chat(
     """
     factory = request.app.state.session_factory
     async with factory() as s:
-        srow = (
-            await s.execute(select(SessionRow).where(SessionRow.id == sid))
-        ).scalars().first()
+        srow = (await s.execute(select(SessionRow).where(SessionRow.id == sid))).scalars().first()
         if srow is None:
             raise HTTPException(status_code=404, detail="Session not found")
-        agent = (
-            await s.execute(select(Agent).where(Agent.id == srow.agent_id))
-        ).scalars().first()
+        agent = (await s.execute(select(Agent).where(Agent.id == srow.agent_id))).scalars().first()
         project = (
-            await s.execute(select(Project).where(Project.id == srow.project_id))
-        ).scalars().first()
-        extra_roots = (
-            await load_extra_roots(s, project.id) if project is not None else []
+            (await s.execute(select(Project).where(Project.id == srow.project_id)))
+            .scalars()
+            .first()
         )
+        extra_roots = await load_extra_roots(s, project.id) if project is not None else []
 
     try:
         prepared = await prepare_agent(
@@ -601,9 +577,7 @@ async def chat(
             web_config=web_config_from_settings(request.app.state.settings),
             extra_roots=extra_roots,
             compaction=compaction_config_from_settings(request.app.state.settings),
-            context_editing=context_editing_config_from_settings(
-                request.app.state.settings
-            ),
+            context_editing=context_editing_config_from_settings(request.app.state.settings),
             project_id=project.id,
             plugins_user_dir=request.app.state.settings.plugins_user_dir,
             plugins_data_dir=request.app.state.settings.plugins_data_dir,
@@ -639,9 +613,7 @@ async def chat(
                 raise HTTPException(status_code=400, detail="Retry turn has no parent")
             prompt_turn = await store.get(retry_turn.parent_id)
         if prompt_turn.role != "user":
-            raise HTTPException(
-                status_code=400, detail="Retry turn has no user parent"
-            )
+            raise HTTPException(status_code=400, detail="Retry turn has no user parent")
         session.head_id = prompt_turn.id
         body.content = prompt_turn.content
         record_user_turn = False
@@ -677,9 +649,7 @@ async def chat(
             try:
                 data = media_store.read(media.storage_path)
             except FileNotFoundError:
-                raise HTTPException(
-                    status_code=404, detail="Attachment file missing"
-                ) from None
+                raise HTTPException(status_code=404, detail="Attachment file missing") from None
             binary.append(BinaryContent(data=data, media_type=media.media_type))
             user_attachments.append(
                 {
@@ -696,9 +666,7 @@ async def chat(
             raise HTTPException(status_code=400, detail="Unknown skill")
         prefix = [render_skill(skill)]
 
-    prompt_override = (
-        [*prefix, body.content, *binary] if (prefix or binary) else None
-    )
+    prompt_override = [*prefix, body.content, *binary] if (prefix or binary) else None
 
     # Name the session from its first user message so it is identifiable in
     # listings; later messages leave the title unchanged.
@@ -719,9 +687,7 @@ async def chat(
         compaction=compaction_config_from_settings(request.app.state.settings),
         subagent_session_runner=prepared.subagent_session_runner,
         reminders=lsp_reminders(),
-        context_editing=context_editing_config_from_settings(
-            request.app.state.settings
-        ),
+        context_editing=context_editing_config_from_settings(request.app.state.settings),
         plugin_hooks=prepared.plugin_hooks,
         tool_hooks=prepared.tool_hooks,
     )
@@ -746,9 +712,7 @@ async def chat(
             yield RunEvent(
                 run_id="mcp",
                 seq=-(index + 1),
-                event=McpWarningEvent(
-                    server=warning.server_id, message=warning.message
-                ),
+                event=McpWarningEvent(server=warning.server_id, message=warning.message),
             )
 
         async def finish():
@@ -759,9 +723,7 @@ async def chat(
                 if outcome.status == "success":
                     logger.info("run finished session={} status={}", sid, outcome.status)
                 else:
-                    logger.warning(
-                        "run not successful session={} status={}", sid, outcome.status
-                    )
+                    logger.warning("run not successful session={} status={}", sid, outcome.status)
                 content = collector.text
                 context_tokens = None
                 if outcome.status == "success":
@@ -824,8 +786,15 @@ async def cancel_message(
 
 
 _SKIP = {
-    ".git", "node_modules", ".venv", "dist", "build", "__pycache__",
-    ".tox", ".mypy_cache", ".pytest_cache",
+    ".git",
+    "node_modules",
+    ".venv",
+    "dist",
+    "build",
+    "__pycache__",
+    ".tox",
+    ".mypy_cache",
+    ".pytest_cache",
 }
 _MAX_FILES = 1000
 _MAX_DEPTH = 8
@@ -850,14 +819,12 @@ async def list_session_files(
     """
     factory = request.app.state.session_factory
     async with factory() as s:
-        row = (
-            await s.execute(select(SessionRow).where(SessionRow.id == sid))
-        ).scalars().first()
+        row = (await s.execute(select(SessionRow).where(SessionRow.id == sid))).scalars().first()
         if row is None:
             raise HTTPException(status_code=404, detail="Session not found")
         project = (
-            await s.execute(select(Project).where(Project.id == row.project_id))
-        ).scalars().first()
+            (await s.execute(select(Project).where(Project.id == row.project_id))).scalars().first()
+        )
     root = pathlib.Path(project.path).resolve()
     ql = q.lower()
     results: list[str] = []
@@ -868,9 +835,7 @@ async def list_session_files(
         dirnames[:] = [d for d in dirnames if d not in _SKIP]
         for name in filenames:
             try:
-                rel = (
-                    pathlib.Path(dirpath, name).resolve().relative_to(root).as_posix()
-                )
+                rel = pathlib.Path(dirpath, name).resolve().relative_to(root).as_posix()
             except ValueError:
                 continue
             if ql and ql not in rel.lower():
@@ -880,10 +845,9 @@ async def list_session_files(
                 return {"files": sorted(results)}
     return {"files": sorted(results)}
 
+
 @router.get("/{sid}/lsp")
-async def session_lsp(
-    sid: str, request: Request, _=Depends(require_permission("sessions:read"))
-):
+async def session_lsp(sid: str, request: Request, _=Depends(require_permission("sessions:read"))):
     """Report LSP servers detected for a session's project.
 
     Requires the ``sessions:read`` permission.
@@ -894,14 +858,14 @@ async def session_lsp(
     """
     factory = request.app.state.session_factory
     async with factory() as s:
-        srow = (
-            await s.execute(select(SessionRow).where(SessionRow.id == sid))
-        ).scalars().first()
+        srow = (await s.execute(select(SessionRow).where(SessionRow.id == sid))).scalars().first()
         if srow is None:
             raise HTTPException(status_code=404, detail="Session not found")
         project = (
-            await s.execute(select(Project).where(Project.id == srow.project_id))
-        ).scalars().first()
+            (await s.execute(select(Project).where(Project.id == srow.project_id)))
+            .scalars()
+            .first()
+        )
     manager = get_lsp_manager()
     service = get_diagnostics_service()
     return {
@@ -920,6 +884,7 @@ async def session_lsp(
         ],
     }
 
+
 class PlanItemRead(BaseModel):
     """One ordered item in a session's plan."""
 
@@ -936,9 +901,7 @@ class PlanRead(BaseModel):
 
 
 @router.get("/{sid}/plan", response_model=PlanRead)
-async def session_plan(
-    sid: str, request: Request, _=Depends(require_permission("sessions:read"))
-):
+async def session_plan(sid: str, request: Request, _=Depends(require_permission("sessions:read"))):
     """Get a session's plan items.
 
     Requires the ``sessions:read`` permission.
@@ -952,12 +915,14 @@ async def session_plan(
         if await s.get(SessionRow, sid) is None:
             raise HTTPException(status_code=404, detail="Session not found")
         items = (
-            await s.execute(
-                select(PlanItem)
-                .where(PlanItem.session_id == sid)
-                .order_by(PlanItem.position)  # ty: ignore[invalid-argument-type]
+            (
+                await s.execute(
+                    select(PlanItem).where(PlanItem.session_id == sid).order_by(PlanItem.position)  # ty: ignore[invalid-argument-type]
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
     return PlanRead(
         items=[
             PlanItemRead(
@@ -969,4 +934,3 @@ async def session_plan(
             for item in items
         ]
     )
-

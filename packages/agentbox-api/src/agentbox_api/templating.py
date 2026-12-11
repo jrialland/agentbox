@@ -123,9 +123,7 @@ def build_context(
         "user": {"username": user_name or ""},
         "session": {"id": session_id or "", "mode": session_mode or ""},
         "model": {"name": model_name, "provider": model_provider},
-        "skills": [
-            {"name": skill.name, "description": skill.description} for skill in skills
-        ],
+        "skills": [{"name": skill.name, "description": skill.description} for skill in skills],
         "workspace": str(project_root),
         "date": moment.date().isoformat(),
         "time": moment.strftime("%H:%M:%S"),
@@ -136,9 +134,7 @@ def build_context(
 
 def _missing(template: str, context: dict) -> list[str]:
     parsed = ENV.parse(template)
-    return sorted(
-        name for name in meta.find_undeclared_variables(parsed) if name not in context
-    )
+    return sorted(name for name in meta.find_undeclared_variables(parsed) if name not in context)
 
 
 def render_prompt(template: str, context: dict, *, agent: str | None = None) -> str:
@@ -162,14 +158,10 @@ def render_prompt(template: str, context: dict, *, agent: str | None = None) -> 
     try:
         missing = _missing(template, context)
         if missing:
-            logger.warning(
-                "prompt template missing variables agent={} vars={}", agent, missing
-            )
+            logger.warning("prompt template missing variables agent={} vars={}", agent, missing)
         return ENV.from_string(template).render(**context)
     except TemplateError as exc:
-        raise PromptTemplateError(
-            str(exc), agent=agent, line=getattr(exc, "lineno", None)
-        ) from exc
+        raise PromptTemplateError(str(exc), agent=agent, line=getattr(exc, "lineno", None)) from exc
 
 
 def preview_prompt(template: str, overrides: dict[str, str] | None = None) -> dict:
@@ -189,9 +181,7 @@ def preview_prompt(template: str, overrides: dict[str, str] | None = None) -> di
         ``None``, the flat context used, and the known variable names.
     """
     flat = dict(PREVIEW_CONTEXT)
-    flat.update(
-        {key: value for key, value in (overrides or {}).items() if key in flat}
-    )
+    flat.update({key: value for key, value in (overrides or {}).items() if key in flat})
     context = _flat_to_context(flat)
     try:
         missing = _missing(template, context)

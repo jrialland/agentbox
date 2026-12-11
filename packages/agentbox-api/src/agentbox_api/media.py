@@ -59,12 +59,7 @@ class MediaStore:
     def _validate_suffix(self, suffix: str) -> str:
         if not suffix:
             return ""
-        if (
-            not suffix.startswith(".")
-            or "/" in suffix
-            or "\\" in suffix
-            or ".." in suffix
-        ):
+        if not suffix.startswith(".") or "/" in suffix or "\\" in suffix or ".." in suffix:
             raise ValueError("invalid media suffix")
         return suffix
 
@@ -73,11 +68,7 @@ class MediaStore:
         # resolving, then confirm the resolved target is the root or inside it.
         # The check compares resolved paths so symlinks cannot escape the root.
         rel = Path(storage_path)
-        if (
-            rel.is_absolute()
-            or PureWindowsPath(storage_path).is_absolute()
-            or ".." in rel.parts
-        ):
+        if rel.is_absolute() or PureWindowsPath(storage_path).is_absolute() or ".." in rel.parts:
             raise ValueError("invalid media path")
         target = (self.root / rel).resolve()
         if target != self.root and self.root not in target.parents:

@@ -49,9 +49,7 @@ async def seed_admin(factory) -> None:
         factory: Async session factory bound to the target database.
     """
     async with factory() as s:
-        existing = (
-            await s.execute(select(User).where(User.username == "admin"))
-        ).scalars().first()
+        existing = (await s.execute(select(User).where(User.username == "admin"))).scalars().first()
         if existing is not None:
             return
         uid = uuid.uuid4().hex

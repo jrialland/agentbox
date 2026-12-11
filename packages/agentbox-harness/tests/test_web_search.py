@@ -26,16 +26,10 @@ class FakeProvider:
 
 
 async def test_web_search_formats_results():
-    provider = FakeProvider(
-        [SearchResult("Title", "https://example.com", "Snippet")]
-    )
+    provider = FakeProvider([SearchResult("Title", "https://example.com", "Snippet")])
     box = WebToolbox(providers=[provider])
     text = await box.web_search("hello")
-    assert text == (
-        'Search results for "hello" (1):\n'
-        "1. [Title](https://example.com)\n"
-        "   Snippet"
-    )
+    assert text == ('Search results for "hello" (1):\n1. [Title](https://example.com)\n   Snippet')
 
 
 async def test_web_search_no_results_and_empty_query():
@@ -60,9 +54,7 @@ async def test_web_search_reports_provider_failure():
 
 async def test_web_search_auto_falls_back_and_reports_last_error():
     fallback = FakeProvider([SearchResult("T", "https://x", "S")])
-    box = WebToolbox(
-        providers=[FakeProvider(error=RuntimeError("ddgs down")), fallback]
-    )
+    box = WebToolbox(providers=[FakeProvider(error=RuntimeError("ddgs down")), fallback])
     assert "T" in await box.web_search("q")
 
     box = WebToolbox(
@@ -80,11 +72,7 @@ async def test_searxng_provider_parses_json():
         assert request.url.params["format"] == "json"
         return httpx.Response(
             200,
-            json={
-                "results": [
-                    {"title": "T", "url": "https://x", "content": "C"}
-                ]
-            },
+            json={"results": [{"title": "T", "url": "https://x", "content": "C"}]},
         )
 
     provider = SearxngSearchProvider(
@@ -105,9 +93,7 @@ async def test_ddgs_maps_rows(monkeypatch):
     monkeypatch.setattr(
         provider,
         "_run_text",
-        lambda query, max_results: [
-            {"title": "T", "href": "https://x", "body": "B"}
-        ],
+        lambda query, max_results: [{"title": "T", "href": "https://x", "body": "B"}],
     )
     results = await provider.search("q", 5)
     assert results == [SearchResult("T", "https://x", "B")]

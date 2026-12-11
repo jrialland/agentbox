@@ -176,9 +176,7 @@ class HookExecutor:
         """
         action = hook.action
         if isinstance(action, ContextAction):
-            return HookResult(
-                context=action.text[:PLUGIN_HOOKS_MAX_CONTEXT_CHARS]
-            )
+            return HookResult(context=action.text[:PLUGIN_HOOKS_MAX_CONTEXT_CHARS])
         if isinstance(action, CommandAction):
             text = await self._run_command(action, context)
         elif isinstance(action, HttpAction):
@@ -187,14 +185,8 @@ class HookExecutor:
             raise HookExecutionError(f"unsupported hook action: {action.type}")
         return _parse_response(text)
 
-    async def _run_command(
-        self, action: CommandAction, context: HookContext
-    ) -> str:
-        env = {
-            key: os.environ[key]
-            for key in _ENV_PASSTHROUGH
-            if key in os.environ
-        }
+    async def _run_command(self, action: CommandAction, context: HookContext) -> str:
+        env = {key: os.environ[key] for key in _ENV_PASSTHROUGH if key in os.environ}
         env.update(action.env)
         env["PLUGIN_ROOT"] = context.plugin_root
         env["PLUGIN_DATA"] = context.plugin_data
@@ -207,9 +199,7 @@ class HookExecutor:
             env["AGENTBOX_TOOL_NAME"] = context.tool_name
 
         cwd = action.cwd or context.project_root or context.plugin_root or None
-        payload = json.dumps(
-            context.payload(), ensure_ascii=False, default=str
-        ).encode("utf-8")
+        payload = json.dumps(context.payload(), ensure_ascii=False, default=str).encode("utf-8")
         try:
             process = await asyncio.create_subprocess_exec(
                 action.command,
@@ -236,9 +226,7 @@ class HookExecutor:
             raise HookExecutionError("command stdout exceeds limit")
         if process.returncode:
             detail = stderr.decode("utf-8", "replace").strip()[:1000]
-            raise HookExecutionError(
-                f"command exited with {process.returncode}: {detail}"
-            )
+            raise HookExecutionError(f"command exited with {process.returncode}: {detail}")
         return stdout.decode("utf-8", "replace")
 
     async def _run_http(self, action: HttpAction, context: HookContext) -> str:
@@ -258,12 +246,11 @@ class HookExecutor:
         except httpx.HTTPError as exc:
             raise HookExecutionError(f"http hook failed: {exc}") from exc
         if not 200 <= response.status_code < 300:
-            raise HookExecutionError(
-                f"http hook returned {response.status_code}"
-            )
+            raise HookExecutionError(f"http hook returned {response.status_code}")
         if len(response.content) > PLUGIN_HOOKS_MAX_OUTPUT_BYTES:
             raise HookExecutionError("http response exceeds limit")
         return response.text
+
 
 @dataclass(frozen=True)
 class PluginHookRef:
@@ -300,9 +287,7 @@ def _applies(ref: PluginHookRef, event: str, tool_name: str | None) -> bool:
     return True
 
 
-def _context_for(
-    ref: PluginHookRef, event: str, base: HookContext
-) -> HookContext:
+def _context_for(ref: PluginHookRef, event: str, base: HookContext) -> HookContext:
     return dataclasses.replace(
         base,
         event=event,
@@ -366,14 +351,10 @@ async def _run_before_tool(
         if not _applies(ref, "before_tool", tool_name):
             continue
         try:
-            result = await executor.execute(
-                ref.hook, _context_for(ref, "before_tool", base)
-            )
+            result = await executor.execute(ref.hook, _context_for(ref, "before_tool", base))
         except Exception as exc:
             if ref.hook.on_error == "deny":
-                raise ToolFailed(
-                    f"plugin hook {ref.hook.id} failed: {exc}"
-                ) from exc
+                raise ToolFailed(f"plugin hook {ref.hook.id} failed: {exc}") from exc
             logger.warning(
                 "plugin hook failed id={} event=before_tool error={}",
                 ref.hook.id,
@@ -403,9 +384,7 @@ async def _run_after_tool(
         if not _applies(ref, "after_tool", tool_name):
             continue
         try:
-            hook_result = await executor.execute(
-                ref.hook, _context_for(ref, "after_tool", base)
-            )
+            hook_result = await executor.execute(ref.hook, _context_for(ref, "after_tool", base))
         except Exception as exc:
             logger.warning(
                 "plugin hook failed id={} event=after_tool error={}",
@@ -434,9 +413,7 @@ async def _run_tool_error(
         if not _applies(ref, "tool_error", tool_name):
             continue
         try:
-            hook_result = await executor.execute(
-                ref.hook, _context_for(ref, "tool_error", base)
-            )
+            hook_result = await executor.execute(ref.hook, _context_for(ref, "tool_error", base))
         except Exception as exc:
             logger.warning(
                 "plugin hook failed id={} event=tool_error error={}",
@@ -510,18 +487,14 @@ class PluginHookRuntime:
         if session_id in self.started:
             return ()
         self.started.add(session_id)
-        self.active[session_id] = SessionHookState(
-            tuple(refs), project_id, project_root
-        )
+        self.active[session_id] = SessionHookState(tuple(refs), project_id, project_root)
         base = HookContext(
             event="session_start",
             session_id=session_id,
             project_id=project_id,
             project_root=project_root,
         )
-        return await _run_context_refs(
-            self.executor, tuple(refs), "session_start", base
-        )
+        return await _run_context_refs(self.executor, tuple(refs), "session_start", base)
 
     async def end_session(self, session_id: str) -> None:
         """Fire ``session_end`` hooks and forget the session's state.
@@ -539,9 +512,7 @@ class PluginHookRuntime:
             project_id=state.project_id,
             project_root=state.project_root,
         )
-        await _run_side_effect_refs(
-            self.executor, state.refs, "session_end", base
-        )
+        await _run_side_effect_refs(self.executor, state.refs, "session_end", base)
 
     async def end_all(self) -> None:
         """End every active session, firing their ``session_end`` hooks."""
@@ -615,9 +586,7 @@ class PluginHooks(AbstractCapability[Any]):
         if content:
             ctx.enqueue(SystemPromptPart(content=content, scope="request"))
 
-    async def after_run(
-        self, ctx: RunContext[Any], *, result: Any
-    ) -> Any:
+    async def after_run(self, ctx: RunContext[Any], *, result: Any) -> Any:
         """Fire run end hooks and return the run result unchanged.
 
         Args:
@@ -635,9 +604,7 @@ class PluginHooks(AbstractCapability[Any]):
         )
         return result
 
-    async def on_run_error(
-        self, ctx: RunContext[Any], *, error: BaseException
-    ) -> Any:
+    async def on_run_error(self, ctx: RunContext[Any], *, error: BaseException) -> Any:
         """Fire run error hooks, then re-raise the original error.
 
         Args:

@@ -26,9 +26,7 @@ async def test_seed_admin_idempotent():
     await seed_admin(factory)
     await seed_admin(factory)
     async with factory() as s:
-        users = (
-            await s.execute(select(User).where(User.username == "admin"))
-        ).scalars().all()
+        users = (await s.execute(select(User).where(User.username == "admin"))).scalars().all()
         assert len(users) == 1
         assert verify_password("admin", users[0].password_hash)
     await engine.dispose()

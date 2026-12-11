@@ -47,9 +47,7 @@ async def test_prepare_agent_grants_extra_write_root(tmp_path):
         )
         tools = {
             tool.__name__: tool  # ty: ignore[missing-attribute]
-            for tool in prepared.registry.select_tools(
-                Mode(name="agent", flags={"write": True})
-            )
+            for tool in prepared.registry.select_tools(Mode(name="agent", flags={"write": True}))
         }
         await tools["write_file"](str(external / "x.txt"), "hello")
         assert (external / "x.txt").read_text(encoding="utf-8") == "hello"

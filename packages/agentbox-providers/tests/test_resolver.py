@@ -39,9 +39,7 @@ def test_resolve_anthropic():
 
 
 def test_resolve_generic():
-    m = resolve_model(
-        Provider(id="p", name="gen", kind="generic", base_url="https://x/v1"), "m"
-    )
+    m = resolve_model(Provider(id="p", name="gen", kind="generic", base_url="https://x/v1"), "m")
     assert isinstance(m, OpenAIChatModel)
 
 
@@ -102,4 +100,3 @@ def test_resolve_long_fixture():
 def test_resolve_unknown_kind_raises():
     with pytest.raises(ValueError):
         resolve_model(Provider(id="p", name="x", kind="bogus"), "m")
-

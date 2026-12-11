@@ -19,9 +19,7 @@ async def test_session_list_hides_children():
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r1", name="role"))
         s.add(Permission(id="perm", name="sessions:read"))
         await s.flush()
@@ -52,13 +50,9 @@ async def test_session_list_hides_children():
         await s.commit()
 
     app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     try:
-        login = await client.post(
-            "/auth/login", json={"username": "alice", "password": "pw"}
-        )
+        login = await client.post("/auth/login", json={"username": "alice", "password": "pw"})
         response = await client.get(
             "/sessions",
             headers={"Authorization": f"Bearer {login.json()['access_token']}"},

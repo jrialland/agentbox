@@ -47,8 +47,6 @@ async def test_agent_and_turn_roundtrip():
         agent = (await s.execute(select(Agent).where(Agent.id == "a1"))).scalars().first()
         assert agent is not None
         assert agent.model_id == "m1"
-        turns = (
-            await s.execute(select(TurnRow).where(TurnRow.session_id == "s1"))
-        ).scalars().all()
+        turns = (await s.execute(select(TurnRow).where(TurnRow.session_id == "s1"))).scalars().all()
         assert len(turns) == 1
     await engine.dispose()

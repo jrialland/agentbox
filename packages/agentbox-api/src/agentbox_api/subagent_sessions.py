@@ -179,27 +179,35 @@ async def _descendant_ids(factory, root_id: str) -> list[str]:
 async def _first_user_text(factory, session_id: str) -> str:
     async with factory() as s:
         row = (
-            await s.execute(
-                select(TurnRow)
-                .where(TurnRow.session_id == session_id, TurnRow.role == "user")
-                .order_by(TurnRow.created_at)  # ty: ignore[invalid-argument-type]
+            (
+                await s.execute(
+                    select(TurnRow)
+                    .where(TurnRow.session_id == session_id, TurnRow.role == "user")
+                    .order_by(TurnRow.created_at)  # ty: ignore[invalid-argument-type]
+                )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
     return row.content if row else ""
 
 
 async def _latest_assistant_text(factory, session_id: str) -> str:
     async with factory() as s:
         row = (
-            await s.execute(
-                select(TurnRow)
-                .where(
-                    TurnRow.session_id == session_id,
-                    TurnRow.role == "assistant",
+            (
+                await s.execute(
+                    select(TurnRow)
+                    .where(
+                        TurnRow.session_id == session_id,
+                        TurnRow.role == "assistant",
+                    )
+                    .order_by(TurnRow.created_at.desc())  # ty: ignore[missing-attribute]
                 )
-                .order_by(TurnRow.created_at.desc())  # ty: ignore[missing-attribute]
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
     return row.content if row else ""
 
 
@@ -221,14 +229,10 @@ def _event_text(event) -> str | None:
             return delta.content_delta
         return None
     if isinstance(event, FunctionToolCallEvent):
-        name = getattr(event.part, "tool_name", None) or getattr(
-            event.part, "tool_call_id", "tool"
-        )
+        name = getattr(event.part, "tool_name", None) or getattr(event.part, "tool_call_id", "tool")
         return f"\n[tool] {name}: started\n"
     if isinstance(event, FunctionToolResultEvent):
-        name = getattr(event.part, "tool_name", None) or getattr(
-            event.part, "tool_call_id", "tool"
-        )
+        name = getattr(event.part, "tool_name", None) or getattr(event.part, "tool_call_id", "tool")
         return f"\n[tool] {name}: completed\n"
     return None
 
@@ -272,11 +276,7 @@ class SubagentSessionManager:
         Returns:
             Jobs whose ``parent_session_id`` matches.
         """
-        return [
-            job
-            for job in self._jobs.values()
-            if job.parent_session_id == parent_session_id
-        ]
+        return [job for job in self._jobs.values() if job.parent_session_id == parent_session_id]
 
     async def wait(self, job: SubagentSessionJob, timeout: int) -> None:
         """Wait up to ``timeout`` seconds for ``job`` to finish.
@@ -292,9 +292,7 @@ class SubagentSessionManager:
         with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(job.done.wait(), timeout)
 
-    async def wait_many(
-        self, jobs: list[SubagentSessionJob], mode: str, timeout: int
-    ) -> None:
+    async def wait_many(self, jobs: list[SubagentSessionJob], mode: str, timeout: int) -> None:
         """Wait for several jobs, either for all or for the first to finish.
 
         Args:
@@ -334,11 +332,7 @@ class SubagentSessionManager:
         job = self._jobs.get(session_id)
         if job is None:
             return
-        for child in [
-            item
-            for item in self._jobs.values()
-            if item.parent_session_id == session_id
-        ]:
+        for child in [item for item in self._jobs.values() if item.parent_session_id == session_id]:
             self.cancel(child.session_id)
         if job.run is not None:
             job.run.cancel()
@@ -404,9 +398,7 @@ class ApiSubagentSessionRunner:
             A newline-delimited listing, or ``"No agents."`` when none exist.
         """
         async with self._context.factory() as s:
-            rows = (
-                await s.execute(select(Agent).order_by(Agent.name))
-            ).scalars().all()
+            rows = (await s.execute(select(Agent).order_by(Agent.name))).scalars().all()
         if not rows:
             return "No agents."
         lines = ["Agents:"]
@@ -449,13 +441,17 @@ class ApiSubagentSessionRunner:
             if parent is None:
                 return "Subagent session failed: parent session not found."
             running = (
-                await s.execute(
-                    select(SessionRow).where(
-                        SessionRow.parent_session_id == parent_session_id,
-                        SessionRow.subagent_session_status == "running",
+                (
+                    await s.execute(
+                        select(SessionRow).where(
+                            SessionRow.parent_session_id == parent_session_id,
+                            SessionRow.subagent_session_status == "running",
+                        )
                     )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             project_id = parent.project_id
         if len(running) >= MAX_SUBAGENT_SESSIONS:
             return (
@@ -572,9 +568,7 @@ class ApiSubagentSessionRunner:
                 )
                 job.status = "completed"
                 job.result = output
-                await _set_status(
-                    self._context.factory, job.session_id, "completed", output=output
-                )
+                await _set_status(self._context.factory, job.session_id, "completed", output=output)
             elif outcome.status == "cancelled":
                 run.cancel()
                 job.status = "cancelled"
@@ -595,9 +589,7 @@ class ApiSubagentSessionRunner:
         except Exception as exc:
             job.status = "failed"
             job.error = str(exc)
-            logger.warning(
-                "subagent session failed session={} error={}", job.session_id, exc
-            )
+            logger.warning("subagent session failed session={} error={}", job.session_id, exc)
             await _set_status(
                 self._context.factory,
                 job.session_id,
@@ -634,16 +626,8 @@ class ApiSubagentSessionRunner:
             job = self._manager.get(row.id)
             status = job.status if job else (row.subagent_session_status or "unknown")
             depth = job.depth if job else row.subagent_session_depth
-            name = (
-                job.subagent
-                if job
-                else await _agent_name(self._context.factory, row.agent_id)
-            )
-            task = (
-                job.task
-                if job
-                else await _first_user_text(self._context.factory, row.id)
-            )
+            name = job.subagent if job else await _agent_name(self._context.factory, row.agent_id)
+            task = job.task if job else await _first_user_text(self._context.factory, row.id)
             if job:
                 age = (job.ended_at or time.monotonic()) - job.started_at
             else:
@@ -659,9 +643,7 @@ class ApiSubagentSessionRunner:
             )
         return "\n".join(lines)
 
-    async def get(
-        self, parent_session_id: str, subagent_session_id: str, max_chars: int
-    ) -> str:
+    async def get(self, parent_session_id: str, subagent_session_id: str, max_chars: int) -> str:
         """Return a bounded summary of one child session's output and status.
 
         Ownership is checked by ``parent_session_id``; a child that does not
@@ -688,15 +670,9 @@ class ApiSubagentSessionRunner:
         job = self._manager.get(subagent_session_id)
         status = job.status if job else (row.subagent_session_status or "unknown")
         depth = job.depth if job else row.subagent_session_depth
-        name = (
-            job.subagent
-            if job
-            else await _agent_name(self._context.factory, row.agent_id)
-        )
+        name = job.subagent if job else await _agent_name(self._context.factory, row.agent_id)
         task = (
-            job.task
-            if job
-            else await _first_user_text(self._context.factory, subagent_session_id)
+            job.task if job else await _first_user_text(self._context.factory, subagent_session_id)
         )
         if job and job.status == "running":
             output = job.output_text()
@@ -709,8 +685,7 @@ class ApiSubagentSessionRunner:
         error = job.error if job else row.subagent_session_error
         limit = max(100, min(100_000, int(max_chars)))
         lines = [
-            f"Subagent session {subagent_session_id}: {status} "
-            f"(subagent {name}, depth {depth})",
+            f"Subagent session {subagent_session_id}: {status} (subagent {name}, depth {depth})",
             f"Task: {task}",
         ]
         if error:
@@ -739,8 +714,7 @@ class ApiSubagentSessionRunner:
             return "Subagent session not found."
         if row.subagent_session_status != "running":
             return (
-                f"Subagent session {subagent_session_id} is already "
-                f"{row.subagent_session_status}."
+                f"Subagent session {subagent_session_id} is already {row.subagent_session_status}."
             )
 
         ids = [
@@ -766,9 +740,7 @@ class ApiSubagentSessionRunner:
             await s.commit()
         return f"Cancelled subagent session {subagent_session_id}."
 
-    async def wait(
-        self, parent_session_id: str, subagent_session_id: str, timeout: int
-    ) -> str:
+    async def wait(self, parent_session_id: str, subagent_session_id: str, timeout: int) -> str:
         """Wait for a single child session, bounded by ``timeout`` seconds.
 
         Waiting observes the job's ``done`` event; if the job is not running or
@@ -881,12 +853,14 @@ async def reconcile_running_subagent_sessions(factory) -> None:
     """
     async with factory() as s:
         rows = (
-            await s.execute(
-                select(SessionRow).where(
-                    SessionRow.subagent_session_status == "running"
+            (
+                await s.execute(
+                    select(SessionRow).where(SessionRow.subagent_session_status == "running")
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         for row in rows:
             row.subagent_session_status = "failed"
             row.subagent_session_error = "interrupted by backend restart"

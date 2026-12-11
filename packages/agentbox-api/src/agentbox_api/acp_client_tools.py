@@ -79,16 +79,12 @@ def _resolve(path: str, tools: AcpClientTools) -> pathlib.Path | None:
 
 
 async def _read_text(tools: AcpClientTools, path: pathlib.Path) -> str:
-    response = await tools.client.read_text_file(
-        tools.session_id, str(path), line=None, limit=None
-    )
+    response = await tools.client.read_text_file(tools.session_id, str(path), line=None, limit=None)
     return response.content
 
 
 def _make_read_text_file(tools: AcpClientTools, original: Callable) -> Callable:
-    async def read_text_file(
-        path: str, head: int | None = None, tail: int | None = None
-    ) -> str:
+    async def read_text_file(path: str, head: int | None = None, tail: int | None = None) -> str:
         # Reject conflicting windowing arguments before touching the client.
         if head is not None and tail is not None:
             raise ValueError("head and tail are mutually exclusive")
@@ -155,18 +151,14 @@ def _make_append_file(tools: AcpClientTools, original: Callable) -> Callable:
         if not resolved.parent.exists():
             raise ValueError(f"Parent directory does not exist: {resolved.parent}")
         existing = await _read_text(tools, resolved) if resolved.exists() else ""
-        await tools.client.write_text_file(
-            tools.session_id, str(resolved), existing + content
-        )
+        await tools.client.write_text_file(tools.session_id, str(resolved), existing + content)
         return f"Appended {len(content)} bytes to {path}"
 
     return append_file
 
 
 def _make_edit_file(tools: AcpClientTools, original: Callable) -> Callable:
-    async def edit_file(
-        path: str, edits: list[FileEdit], dry_run: bool = False
-    ) -> str:
+    async def edit_file(path: str, edits: list[FileEdit], dry_run: bool = False) -> str:
         resolved = _resolve(path, tools)
         if resolved is None:
             return await original(path, edits, dry_run=dry_run)
@@ -229,9 +221,7 @@ def install_acp_client_tools(
         tools: Client connection and sandbox roots used by the wrappers.
     """
     names = {
-        binding.name
-        for binding in spec.tool_bindings
-        if isinstance(binding, NativeToolBinding)
+        binding.name for binding in spec.tool_bindings if isinstance(binding, NativeToolBinding)
     }
 
     def install(name: str, wrapper: Callable) -> None:
@@ -263,9 +253,7 @@ def install_acp_client_tools(
             if original is not None:
                 install(name, maker(tools, original))
 
-    if tools.capabilities.terminal and any(
-        name in names for name in TERMINAL_TOOL_NAMES
-    ):
+    if tools.capabilities.terminal and any(name in names for name in TERMINAL_TOOL_NAMES):
         tracker = AcpTerminalTracker(
             tools.client,
             tools.session_id,

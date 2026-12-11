@@ -20,9 +20,7 @@ def test_derive_session_title_normalizes_and_truncates():
 
 async def _seed(factory, tmp_path: pathlib.Path):
     async with factory() as s:
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Provider(id="p", name="test", kind="generic", base_url="http://localhost:1"))
         await s.flush()
         s.add(Model(id="m", provider_id="p", name="test-model"))
@@ -44,9 +42,9 @@ async def _seed(factory, tmp_path: pathlib.Path):
 
 
 async def _login(client):
-    token = (
-        await client.post("/auth/login", json={"username": "alice", "password": "pw"})
-    ).json()["access_token"]
+    token = (await client.post("/auth/login", json={"username": "alice", "password": "pw"})).json()[
+        "access_token"
+    ]
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -121,9 +119,7 @@ async def _make_chat_app(tmp_path: pathlib.Path, monkeypatch):
     return engine, factory, client
 
 
-async def test_second_message_does_not_replace_the_title(
-    tmp_path: pathlib.Path, monkeypatch
-):
+async def test_second_message_does_not_replace_the_title(tmp_path: pathlib.Path, monkeypatch):
     engine, factory, client = await _make_chat_app(tmp_path, monkeypatch)
     try:
         headers = await _login(client)
@@ -138,9 +134,7 @@ async def test_second_message_does_not_replace_the_title(
         await engine.dispose()
 
 
-async def test_manual_rename_survives_a_chat_message(
-    tmp_path: pathlib.Path, monkeypatch
-):
+async def test_manual_rename_survives_a_chat_message(tmp_path: pathlib.Path, monkeypatch):
     engine, factory, client = await _make_chat_app(tmp_path, monkeypatch)
     try:
         headers = await _login(client)
@@ -182,9 +176,7 @@ async def test_rename_requires_sessions_create_permission(tmp_path: pathlib.Path
             await client.post("/auth/login", json={"username": "bob", "password": "pw2"})
         ).json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
-        response = await client.patch(
-            "/sessions/s1", json={"title": "Nope"}, headers=headers
-        )
+        response = await client.patch("/sessions/s1", json={"title": "Nope"}, headers=headers)
         assert response.status_code == 403
     finally:
         await client.aclose()

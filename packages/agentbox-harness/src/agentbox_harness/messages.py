@@ -60,12 +60,7 @@ def turns_to_messages(turns: list[Turn]) -> list[ModelMessage]:
             messages.append(
                 ModelRequest(
                     parts=[
-                        UserPromptPart(
-                            content=(
-                                "Earlier conversation summary:\n\n"
-                                f"{turn.content}"
-                            )
-                        )
+                        UserPromptPart(content=(f"Earlier conversation summary:\n\n{turn.content}"))
                     ]
                 )
             )

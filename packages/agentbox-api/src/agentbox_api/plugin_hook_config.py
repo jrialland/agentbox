@@ -164,9 +164,7 @@ class HooksFile(BaseModel):
     hooks: list[Any]
 
 
-def _normalize_hook(
-    hook: PluginHook, root: pathlib.Path, data_root: pathlib.Path
-) -> PluginHook:
+def _normalize_hook(hook: PluginHook, root: pathlib.Path, data_root: pathlib.Path) -> PluginHook:
     action = hook.action
     if isinstance(action, CommandAction):
         command = action.command
@@ -184,9 +182,7 @@ def _normalize_hook(
                 # overridden by plugin configuration.
                 raise ValueError(f"reserved environment variable: {key}")
             env[key] = expand(value, root, data_root)
-        cwd = (
-            resolve_cwd(action.cwd, root, data_root) if action.cwd else ""
-        )
+        cwd = resolve_cwd(action.cwd, root, data_root) if action.cwd else ""
         action = action.model_copy(
             update={"command": command, "args": args, "env": env, "cwd": cwd}
         )
@@ -215,9 +211,7 @@ def load_plugin_hooks(
     if not path.exists():
         return (), ()
     if not path.is_file():
-        issues.append(
-            HookIssue("warning", "com.agentbox:hooks", "hooks.json is not a file")
-        )
+        issues.append(HookIssue("warning", "com.agentbox:hooks", "hooks.json is not a file"))
         return (), tuple(issues)
     try:
         # Treat the hooks path as untrusted; it must resolve inside the plugin.
@@ -235,9 +229,7 @@ def load_plugin_hooks(
         raw = json.loads(path.read_text(encoding="utf-8"))
         parsed = HooksFile.model_validate(raw)
     except (OSError, ValueError, ValidationError) as exc:
-        issues.append(
-            HookIssue("warning", "com.agentbox:hooks", f"invalid hooks.json: {exc}")
-        )
+        issues.append(HookIssue("warning", "com.agentbox:hooks", f"invalid hooks.json: {exc}"))
         return (), tuple(issues)
 
     hooks: list[PluginHook] = []
@@ -251,9 +243,7 @@ def load_plugin_hooks(
             issues.append(HookIssue("warning", component, exc.errors()[0]["msg"]))
             continue
         if hook.id in seen:
-            issues.append(
-                HookIssue("warning", component, f"duplicate hook id: {hook.id}")
-            )
+            issues.append(HookIssue("warning", component, f"duplicate hook id: {hook.id}"))
             continue
         seen.add(hook.id)
         # Cap hook count per plugin to bound per-event execution cost.

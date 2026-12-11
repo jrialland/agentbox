@@ -49,12 +49,8 @@ async def test_prepare_agent_attaches_plugin_hooks(tmp_path):
     try:
         plugin = _write_plugin(tmp_path / "user")
         _write_hook(plugin)
-        service = PluginService(
-            factory, str(tmp_path / "user"), str(tmp_path / "data")
-        )
-        await service.set_enabled(
-            "acme-tools", "global", None, True, str(project)
-        )
+        service = PluginService(factory, str(tmp_path / "user"), str(tmp_path / "data"))
+        await service.set_enabled("acme-tools", "global", None, True, str(project))
         prepared = await _prepare(factory, project, tmp_path)
         assert isinstance(prepared.plugin_hooks, PluginHooks)
         assert prepared.plugin_hooks.refs[0].hook.id == "note"
@@ -66,12 +62,8 @@ async def test_prepare_agent_without_hooks_has_none(tmp_path):
     engine, factory, project = await _setup(tmp_path)
     try:
         _write_plugin(tmp_path / "user")
-        service = PluginService(
-            factory, str(tmp_path / "user"), str(tmp_path / "data")
-        )
-        await service.set_enabled(
-            "acme-tools", "global", None, True, str(project)
-        )
+        service = PluginService(factory, str(tmp_path / "user"), str(tmp_path / "data"))
+        await service.set_enabled("acme-tools", "global", None, True, str(project))
         prepared = await _prepare(factory, project, tmp_path)
         assert prepared.plugin_hooks is None
     finally:
@@ -91,9 +83,7 @@ async def test_delete_session_data_runs_session_end(tmp_path, monkeypatch):
         lambda: FakeRuntime(),
     )
     try:
-        await delete_session_data(
-            factory, "s1", MediaStore(str(tmp_path / "media"))
-        )
+        await delete_session_data(factory, "s1", MediaStore(str(tmp_path / "media")))
         assert calls == ["s1"]
     finally:
         await engine.dispose()

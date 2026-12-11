@@ -78,12 +78,9 @@ def _model(received: list[list]) -> FunctionModel:
         if answered:
             yield "done"
             return
-        yield {
-            0: DeltaToolCall(name="ping", json_args="{}", tool_call_id="call-1")
-        }
+        yield {0: DeltaToolCall(name="ping", json_args="{}", tool_call_id="call-1")}
 
     return FunctionModel(stream_function=stream_function)
-
 
 
 def _texts(messages: list) -> list[str]:
@@ -92,8 +89,7 @@ def _texts(messages: list) -> list[str]:
         str(part.content)
         for message in messages
         for part in getattr(message, "parts", ())
-        if getattr(part, "part_kind", "")
-        in ("user-prompt", "system-prompt", "text", "tool-return")
+        if getattr(part, "part_kind", "") in ("user-prompt", "system-prompt", "text", "tool-return")
     ]
 
 

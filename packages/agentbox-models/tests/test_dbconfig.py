@@ -18,10 +18,7 @@ def _write(path: Path, text: str) -> Path:
 
 
 def test_sqlite_default():
-    assert (
-        resolve_database_url(AgentboxConfig(), environ={})
-        == "sqlite+aiosqlite:///./agentbox.db"
-    )
+    assert resolve_database_url(AgentboxConfig(), environ={}) == "sqlite+aiosqlite:///./agentbox.db"
 
 
 def test_postgres_url_is_built_and_password_is_escaped():
@@ -59,8 +56,7 @@ def test_agentbox_config_env_names_the_file(tmp_path):
 def test_toml_is_loaded_from_explicit_path(tmp_path):
     path = _write(
         tmp_path / "agentbox.toml",
-        '[database]\nvendor = "sqlite"\npath = "./custom.db"\n'
-        '[storage]\nmedia_dir = "./assets"\n',
+        '[database]\nvendor = "sqlite"\npath = "./custom.db"\n[storage]\nmedia_dir = "./assets"\n',
     )
     config = load_config_file(path)
     assert config.database.path == "./custom.db"
@@ -69,18 +65,14 @@ def test_toml_is_loaded_from_explicit_path(tmp_path):
 
 
 def test_env_overrides_toml():
-    config = AgentboxConfig(
-        database=DatabaseSettings(vendor="sqlite", path="./file.db")
-    )
+    config = AgentboxConfig(database=DatabaseSettings(vendor="sqlite", path="./file.db"))
     environ = {"DATABASE_VENDOR": "postgresql", "DATABASE_HOST": "pg"}
     url = resolve_database_url(config, environ)
     assert url.startswith("postgresql+asyncpg://")
 
 
 def test_database_url_wins_over_toml():
-    config = AgentboxConfig(
-        database=DatabaseSettings(vendor="sqlite", path="./file.db")
-    )
+    config = AgentboxConfig(database=DatabaseSettings(vendor="sqlite", path="./file.db"))
     assert (
         resolve_database_url(config, {"DATABASE_URL": "sqlite+aiosqlite:///:memory:"})
         == "sqlite+aiosqlite:///:memory:"
@@ -89,16 +81,7 @@ def test_database_url_wins_over_toml():
 
 def test_normalize_sync_urls():
     assert normalize_async_url("sqlite:///./x.db") == "sqlite+aiosqlite:///./x.db"
-    assert (
-        normalize_async_url("postgresql://u:p@h/d")
-        == "postgresql+asyncpg://u:p@h/d"
-    )
+    assert normalize_async_url("postgresql://u:p@h/d") == "postgresql+asyncpg://u:p@h/d"
     assert normalize_async_url("mysql://u:p@h/d") == "mysql+aiomysql://u:p@h/d"
-    assert (
-        normalize_async_url("postgresql+psycopg2://u:p@h/d")
-        == "postgresql+asyncpg://u:p@h/d"
-    )
-    assert (
-        normalize_async_url("postgresql+asyncpg://u:p@h/d")
-        == "postgresql+asyncpg://u:p@h/d"
-    )
+    assert normalize_async_url("postgresql+psycopg2://u:p@h/d") == "postgresql+asyncpg://u:p@h/d"
+    assert normalize_async_url("postgresql+asyncpg://u:p@h/d") == "postgresql+asyncpg://u:p@h/d"

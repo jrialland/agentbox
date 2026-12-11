@@ -20,9 +20,7 @@ class PreviewRequest(BaseModel):
 
 
 @router.post("/preview")
-async def preview(
-    body: PreviewRequest, _=Depends(require_permission("agents:create"))
-):
+async def preview(body: PreviewRequest, _=Depends(require_permission("agents:create"))):
     """Render a prompt template against sample data for editor previews.
 
     Requires the ``agents:create`` permission. Template errors are returned in

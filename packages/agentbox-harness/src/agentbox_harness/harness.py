@@ -63,9 +63,7 @@ class Harness:
         # agent's recovery capability calls it when a run overflows.
         self.compaction_middleware = CompactionMiddleware(compaction)
         self.middleware = MiddlewarePipeline(
-            middleware
-            if middleware is not None
-            else [self.compaction_middleware]
+            middleware if middleware is not None else [self.compaction_middleware]
         )
         self.subagent_session_runner = subagent_session_runner
         self.mcp_manager = mcp_manager or get_mcp_session_manager()

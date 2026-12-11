@@ -112,6 +112,7 @@ async def test_env_values_are_not_logged(tmp_path):
 
     assert all("do-not-log-me" not in message for message in messages)
 
+
 async def test_idle_sweep_closes_entry(tmp_path):
     manager = McpSessionManager(start_timeout=20)
     await manager.toolsets_for("s1", [_binding()], str(tmp_path))
@@ -136,6 +137,7 @@ async def test_cwd_escape_warns_and_starts_nothing(tmp_path):
     assert "escapes allowed roots" in result.warnings[0].message
 
     await manager.close_session("s1")
+
 
 def test_warning_event_payload():
     from agentbox_harness.tools.mcp_session import McpWarningEvent

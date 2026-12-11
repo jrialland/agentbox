@@ -42,12 +42,16 @@ def make_plan_tools(factory, session_id: str) -> dict[str, Callable]:
         # Position is the persisted ordering; ties are not expected because
         # every mutation rewrites positions contiguously.
         return (
-            await s.execute(
-                select(PlanItem)
-                .where(PlanItem.session_id == session_id)
-                .order_by(PlanItem.position)  # ty: ignore[invalid-argument-type]
+            (
+                await s.execute(
+                    select(PlanItem)
+                    .where(PlanItem.session_id == session_id)
+                    .order_by(PlanItem.position)  # ty: ignore[invalid-argument-type]
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
     def _content(value: str) -> str:
         text = (value or "").strip()
@@ -134,9 +138,7 @@ def make_plan_tools(factory, session_id: str) -> dict[str, Callable]:
             items = await _load(s)
             # Require a full permutation so no item silently drops out.
             if {item.id for item in items} != set(item_ids):
-                raise ModelRetry(
-                    "TODO reorder must include every current id exactly once."
-                )
+                raise ModelRetry("TODO reorder must include every current id exactly once.")
             by_id = {item.id: item for item in items}
             for position, item_id in enumerate(item_ids):
                 entry = by_id[item_id]

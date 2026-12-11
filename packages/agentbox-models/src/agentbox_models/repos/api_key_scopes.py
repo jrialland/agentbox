@@ -21,12 +21,16 @@ async def load_scopes(session, api_key_id: str) -> list[str]:
         Scope names sorted by name, or an empty list when the key has none.
     """
     rows = (
-        await session.execute(
-            select(ApiKeyScope.scope)
-            .where(ApiKeyScope.api_key_id == api_key_id)
-            .order_by(ApiKeyScope.scope)
+        (
+            await session.execute(
+                select(ApiKeyScope.scope)
+                .where(ApiKeyScope.api_key_id == api_key_id)
+                .order_by(ApiKeyScope.scope)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return list(rows)
 
 

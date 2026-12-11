@@ -106,16 +106,12 @@ def build_agent(
     # built here only when the caller supplies no managed stdio toolsets;
     # otherwise they are opened by the caller and arrive via stdio_toolsets.
     toolsets = [
-        build_mcp_toolset(b)
-        for b in mcp_bindings
-        if not b.command or stdio_toolsets is None
+        build_mcp_toolset(b) for b in mcp_bindings if not b.command or stdio_toolsets is None
     ]
     toolsets.extend(stdio_toolsets or [])
     capabilities: list[AbstractCapability[Any]] = []
     if context_editing is not None and context_editing.enabled:
-        capabilities.append(
-            ProcessHistory(make_context_editing_processor(context_editing))
-        )
+        capabilities.append(ProcessHistory(make_context_editing_processor(context_editing)))
     # Context editing comes first; plugin hooks follow in registration order.
     if plugin_hooks is not None:
         capabilities.append(plugin_hooks)

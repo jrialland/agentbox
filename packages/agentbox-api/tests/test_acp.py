@@ -10,29 +10,35 @@ def _b64(b: bytes) -> str:
 
 
 def test_prompt_parts_text_and_link():
-    parts = prompt_parts([
-        s.TextContentBlock(text="hello"),
-        s.ResourceContentBlock(uri="file:///x.py", name="x.py", mime_type="text/x-python"),
-    ])
+    parts = prompt_parts(
+        [
+            s.TextContentBlock(text="hello"),
+            s.ResourceContentBlock(uri="file:///x.py", name="x.py", mime_type="text/x-python"),
+        ]
+    )
     assert parts[0] == "hello"
     assert "x.py" in parts[1]
 
 
 def test_prompt_parts_image_and_audio():
-    parts = prompt_parts([
-        s.ImageContentBlock(data=_b64(b"img"), mime_type="image/png"),
-        s.AudioContentBlock(data=_b64(b"aud"), mime_type="audio/wav"),
-    ])
+    parts = prompt_parts(
+        [
+            s.ImageContentBlock(data=_b64(b"img"), mime_type="image/png"),
+            s.AudioContentBlock(data=_b64(b"aud"), mime_type="audio/wav"),
+        ]
+    )
     assert parts[0].media_type == "image/png"
     assert parts[1].media_type == "audio/wav"
 
 
 def test_prompt_parts_embedded_text():
-    parts = prompt_parts([
-        s.EmbeddedResourceContentBlock(
-            resource={"uri": "file:///a.txt", "text": "hi", "mimeType": "text/plain"}
-        )
-    ])
+    parts = prompt_parts(
+        [
+            s.EmbeddedResourceContentBlock(
+                resource={"uri": "file:///a.txt", "text": "hi", "mimeType": "text/plain"}
+            )
+        ]
+    )
     assert "hi" in parts[0]
 
 
@@ -152,8 +158,7 @@ async def test_acp_lifecycle(tmp_path):
         conn.updates.clear()
         await agent.load_session(str(tmp_path), sid, mcp_servers=[])
         assert any(
-            getattr(u, "session_update", None)
-            in ("user_message_chunk", "agent_message_chunk")
+            getattr(u, "session_update", None) in ("user_message_chunk", "agent_message_chunk")
             for u in conn.updates
         )
 
@@ -172,9 +177,7 @@ async def test_initialize_stores_client_capabilities():
     await agent.initialize(
         1,
         client_capabilities=s.ClientCapabilities(
-            fs=s.FileSystemCapabilities(
-                read_text_file=True, write_text_file=True
-            ),
+            fs=s.FileSystemCapabilities(read_text_file=True, write_text_file=True),
             terminal=True,
         ),
     )

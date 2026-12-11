@@ -14,9 +14,7 @@ from agentbox_models.tables.core import Agent, Model, Project, Provider, Session
 
 async def _setup(tmp_path):
     db = tmp_path / "subagent_sessions.db"
-    engine, factory = create_engine_and_sessionmaker(
-        f"sqlite+aiosqlite:///{db.as_posix()}"
-    )
+    engine, factory = create_engine_and_sessionmaker(f"sqlite+aiosqlite:///{db.as_posix()}")
     await init_db(engine)
     async with factory() as s:
         s.add(User(id="u1", username="u", email="u@x", password_hash="h"))
@@ -59,9 +57,7 @@ async def _setup(tmp_path):
 
 async def _slow_setup(tmp_path):
     db = tmp_path / "slow.db"
-    engine, factory = create_engine_and_sessionmaker(
-        f"sqlite+aiosqlite:///{db.as_posix()}"
-    )
+    engine, factory = create_engine_and_sessionmaker(f"sqlite+aiosqlite:///{db.as_posix()}")
     await init_db(engine)
     async with factory() as s:
         s.add(User(id="u1", username="u", email="u@x", password_hash="h"))
@@ -131,14 +127,8 @@ async def test_get_and_cancel_require_parent_ownership(tmp_path):
     engine, factory = await _setup(tmp_path)
     try:
         runner = ApiSubagentSessionRunner(_context(factory, tmp_path))
-        assert (
-            await runner.get("other-parent", "missing", 100)
-            == "Subagent session not found."
-        )
-        assert (
-            await runner.cancel("other-parent", "missing")
-            == "Subagent session not found."
-        )
+        assert await runner.get("other-parent", "missing", 100) == "Subagent session not found."
+        assert await runner.cancel("other-parent", "missing") == "Subagent session not found."
     finally:
         await engine.dispose()
 
@@ -147,9 +137,7 @@ async def test_background_child_completes_and_reports_output(tmp_path):
     engine, factory = await _setup(tmp_path)
     try:
         runner = ApiSubagentSessionRunner(_context(factory, tmp_path))
-        started = await runner.start(
-            "parent-session", "child", "do work", wait=False
-        )
+        started = await runner.start("parent-session", "child", "do work", wait=False)
         assert "Started subagent session" in started
         child_id = started.split()[3]
         output = ""
@@ -169,9 +157,7 @@ async def test_wait_true_returns_output(tmp_path):
     engine, factory = await _setup(tmp_path)
     try:
         runner = ApiSubagentSessionRunner(_context(factory, tmp_path))
-        output = await runner.start(
-            "parent-session", "child", "do work", wait=True
-        )
+        output = await runner.start("parent-session", "child", "do work", wait=True)
         assert "completed" in output
         assert "Hello from the test provider" in output
     finally:
@@ -182,16 +168,10 @@ async def test_unknown_agent_empty_task_and_depth_limit(tmp_path):
     engine, factory = await _setup(tmp_path)
     try:
         runner = ApiSubagentSessionRunner(_context(factory, tmp_path, depth=3))
-        assert "maximum depth" in await runner.start(
-            "parent-session", "child", "x", False
-        )
+        assert "maximum depth" in await runner.start("parent-session", "child", "x", False)
         shallow = ApiSubagentSessionRunner(_context(factory, tmp_path))
-        assert "unknown agent" in await shallow.start(
-            "parent-session", "missing", "x", False
-        )
-        assert "must not be empty" in await shallow.start(
-            "parent-session", "child", "  ", False
-        )
+        assert "unknown agent" in await shallow.start("parent-session", "missing", "x", False)
+        assert "must not be empty" in await shallow.start("parent-session", "child", "  ", False)
     finally:
         await engine.dispose()
 
@@ -200,18 +180,18 @@ async def test_child_agent_spec_gets_own_session_and_turns(tmp_path):
     engine, factory = await _setup(tmp_path)
     try:
         runner = ApiSubagentSessionRunner(_context(factory, tmp_path))
-        result = await runner.start(
-            "parent-session", "child", "work", wait=True
-        )
+        result = await runner.start("parent-session", "child", "work", wait=True)
         assert "child" in result
         async with factory() as s:
             children = (
-                await s.execute(
-                    select(SessionRow).where(
-                        SessionRow.parent_session_id == "parent-session"
+                (
+                    await s.execute(
+                        select(SessionRow).where(SessionRow.parent_session_id == "parent-session")
                     )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
         assert len(children) == 1
     finally:
         await engine.dispose()
@@ -221,12 +201,8 @@ async def test_parallel_subagent_sessions_live_output_and_wait(tmp_path):
     engine, factory = await _slow_setup(tmp_path)
     try:
         runner = ApiSubagentSessionRunner(_context(factory, tmp_path))
-        first = await runner.start(
-            "parent-session", "slow-child", "first task", wait=False
-        )
-        second = await runner.start(
-            "parent-session", "slow-child", "second task", wait=False
-        )
+        first = await runner.start("parent-session", "slow-child", "first task", wait=False)
+        second = await runner.start("parent-session", "slow-child", "second task", wait=False)
         first_id = first.split()[3]
         second_id = second.split()[3]
 
@@ -235,14 +211,10 @@ async def test_parallel_subagent_sessions_live_output_and_wait(tmp_path):
         assert "running" in first_output
         assert "Partial" in first_output
 
-        any_result = await runner.wait_many(
-            "parent-session", [first_id, second_id], "any", 6
-        )
+        any_result = await runner.wait_many("parent-session", [first_id, second_id], "any", 6)
         assert "completed" in any_result or "failed" in any_result
 
-        all_result = await runner.wait_many(
-            "parent-session", [first_id, second_id], "all", 10
-        )
+        all_result = await runner.wait_many("parent-session", [first_id, second_id], "all", 10)
         assert "Partial answer still running" in all_result
     finally:
         await engine.dispose()

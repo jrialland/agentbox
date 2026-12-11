@@ -5,9 +5,7 @@ from agentbox_harness.lsp.quiescence import ServerStatusTracker
 
 def test_client_capabilities():
     tracker = ServerStatusTracker()
-    assert tracker.client_capabilities() == {
-        "experimental": {"serverStatusNotification": True}
-    }
+    assert tracker.client_capabilities() == {"experimental": {"serverStatusNotification": True}}
 
 
 def test_handle_updates_state_and_busy_counter():

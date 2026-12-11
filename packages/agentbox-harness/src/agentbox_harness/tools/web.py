@@ -84,9 +84,7 @@ def _validate_url(url: str) -> str:
     scheme = parts.scheme.lower()
     host = (parts.hostname or "").lower()
     if scheme not in ("http", "https"):
-        raise ValueError(
-            "only https:// URLs are supported (http:// is allowed for localhost)."
-        )
+        raise ValueError("only https:// URLs are supported (http:// is allowed for localhost).")
     # Plain HTTP is permitted only for loopback hosts, never for the internet.
     if scheme == "http" and host not in _LOCAL_HOSTS:
         raise ValueError("http:// is only allowed for localhost; use https://.")
@@ -104,9 +102,7 @@ def _content_type(headers: httpx.Headers) -> str:
 
 def _decode(body: bytes, headers: httpx.Headers) -> str:
     """Decode a response body using its declared charset, else UTF-8."""
-    match = re.search(
-        r"charset=([^\s;]+)", headers.get("content-type", ""), re.IGNORECASE
-    )
+    match = re.search(r"charset=([^\s;]+)", headers.get("content-type", ""), re.IGNORECASE)
     encoding = match.group(1).strip("\"'") if match else "utf-8"
     try:
         return body.decode(encoding, errors="replace")
@@ -126,9 +122,7 @@ def _is_html(content_type: str, body: bytes) -> bool:
     )
 
 
-def _html_to_markdown(
-    body: bytes, headers: httpx.Headers, url: str
-) -> str:
+def _html_to_markdown(body: bytes, headers: httpx.Headers, url: str) -> str:
     """Convert an HTML body to Markdown, falling back to plain text."""
     text = _decode(body, headers)
     markdown = trafilatura.extract(
@@ -248,22 +242,16 @@ class WebToolbox:
             if not self.config.searxng_url:
                 self._config_error = "searxng_url is not configured."
                 return []
-            return [
-                SearxngSearchProvider(self.config, transport=self._transport)
-            ]
+            return [SearxngSearchProvider(self.config, transport=self._transport)]
         if name == "auto":
             providers: list[SearchProvider] = [ddgs]
             if self.config.searxng_url:
-                providers.append(
-                    SearxngSearchProvider(self.config, transport=self._transport)
-                )
+                providers.append(SearxngSearchProvider(self.config, transport=self._transport))
             return providers
         self._config_error = f"unknown web search provider: {name}"
         return []
 
-    async def web_search(
-        self, query: str, max_results: int | None = None
-    ) -> str:
+    async def web_search(self, query: str, max_results: int | None = None) -> str:
         """Search the web and return formatted results.
 
         Tries the configured providers in order and falls back when one fails.
@@ -281,11 +269,7 @@ class WebToolbox:
             return "Search failed: query must not be empty."
         if self._config_error:
             return f"Search failed: {self._config_error}"
-        limit = (
-            self.config.search_max_results
-            if max_results is None
-            else int(max_results)
-        )
+        limit = self.config.search_max_results if max_results is None else int(max_results)
         limit = max(1, min(10, limit))
         errors: list[str] = []
         for provider in self._providers:
@@ -357,10 +341,7 @@ class WebToolbox:
         ):
             text = _decode(body, headers)
         else:
-            return (
-                "Fetch failed: unsupported content type "
-                f"{content_type or 'unknown'}"
-            )
+            return f"Fetch failed: unsupported content type {content_type or 'unknown'}"
         return self._format(final, text)
 
     async def _try_llms(self, url: str) -> tuple[str, str] | None:
@@ -392,9 +373,7 @@ class WebToolbox:
             return None
         return final, text
 
-    async def _fetch(
-        self, url: str
-    ) -> tuple[str, int, httpx.Headers, bytes]:
+    async def _fetch(self, url: str) -> tuple[str, int, httpx.Headers, bytes]:
         """Fetch a URL, following redirects manually and enforcing the size cap.
 
         Args:
@@ -418,9 +397,7 @@ class WebToolbox:
             # final response.
             for _ in range(6):
                 _validate_url(current)
-                async with client.stream(
-                    "GET", current, follow_redirects=False
-                ) as response:
+                async with client.stream("GET", current, follow_redirects=False) as response:
                     if response.status_code in _REDIRECT_STATUSES:
                         location = response.headers.get("location")
                         if not location:
@@ -440,8 +417,7 @@ class WebToolbox:
                         total += len(chunk)
                         if total > self.config.fetch_max_bytes:
                             raise ValueError(
-                                "response exceeds "
-                                f"{self.config.fetch_max_bytes} bytes"
+                                f"response exceeds {self.config.fetch_max_bytes} bytes"
                             )
                         chunks.append(chunk)
                     return (
@@ -458,7 +434,5 @@ class WebToolbox:
         content = (text or "").strip()
         if len(content) > self.config.fetch_max_chars:
             content = content[: self.config.fetch_max_chars].rstrip()
-            content += (
-                f"\n\n[truncated at {self.config.fetch_max_chars} characters]"
-            )
+            content += f"\n\n[truncated at {self.config.fetch_max_chars} characters]"
         return f"{label}\n\n{content}"

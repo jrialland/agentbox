@@ -36,9 +36,7 @@ def _user_dir(request: Request) -> pathlib.Path:
     return pathlib.Path(request.app.state.settings.skills_user_dir).expanduser()
 
 
-async def _plugin_skills(
-    request: Request, project_id: str | None, root: str
-) -> list[Skill]:
+async def _plugin_skills(request: Request, project_id: str | None, root: str) -> list[Skill]:
     settings = request.app.state.settings
     service = PluginService(
         request.app.state.session_factory,
@@ -62,8 +60,8 @@ async def _project_root(request: Request, project_id: str | None) -> str:
         return "."
     async with request.app.state.session_factory() as s:
         project = (
-            await s.execute(select(Project).where(Project.id == project_id))
-        ).scalars().first()
+            (await s.execute(select(Project).where(Project.id == project_id))).scalars().first()
+        )
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
     return project.path
@@ -150,9 +148,7 @@ async def save_skill(
     """
     if not _NAME.match(name):
         raise HTTPException(status_code=400, detail="Invalid skill name")
-    content = (
-        f"---\nname: {name}\ndescription: {body.description}\n---\n\n{body.body}\n"
-    )
+    content = f"---\nname: {name}\ndescription: {body.description}\n---\n\n{body.body}\n"
     tmp = pathlib.Path(tempfile.mkdtemp())
     try:
         d = tmp / name
@@ -160,9 +156,7 @@ async def save_skill(
         (d / "SKILL.md").write_text(content, encoding="utf-8")
         errors = validate(d)
         if errors:
-            raise HTTPException(
-                status_code=422, detail="; ".join(str(e) for e in errors)
-            )
+            raise HTTPException(status_code=422, detail="; ".join(str(e) for e in errors))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     target = _user_dir(request) / name
@@ -172,9 +166,7 @@ async def save_skill(
 
 
 @router.delete("/{name}")
-async def delete_skill(
-    name: str, request: Request, _=Depends(require_permission("agents:create"))
-):
+async def delete_skill(name: str, request: Request, _=Depends(require_permission("agents:create"))):
     """Delete a user skill.
 
     Requires the ``agents:create`` permission. Plugin-managed skills (names with

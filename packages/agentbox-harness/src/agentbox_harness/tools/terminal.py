@@ -127,9 +127,7 @@ class JobManager:
         async with self._lock:
             jobs = self._sessions.setdefault(session_id, {})
             if len(jobs) >= self._max_jobs:
-                raise RuntimeError(
-                    f"Job limit reached ({self._max_jobs}); kill a job first."
-                )
+                raise RuntimeError(f"Job limit reached ({self._max_jobs}); kill a job first.")
             job_id = uuid.uuid4().hex[:8]
             while job_id in jobs:
                 job_id = uuid.uuid4().hex[:8]
@@ -145,9 +143,7 @@ class JobManager:
         job.drain_task = asyncio.create_task(self._drain(job))
         return job
 
-    async def _spawn(
-        self, command: str, cwd: pathlib.Path
-    ) -> asyncio.subprocess.Process:
+    async def _spawn(self, command: str, cwd: pathlib.Path) -> asyncio.subprocess.Process:
         """Spawn the process in its own group so kills reach child processes."""
         kwargs: dict = {}
         if os.name == "nt":
@@ -218,9 +214,7 @@ class JobManager:
         with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(job.process.wait(), timeout=5)
 
-    async def run(
-        self, session_id: str, command: str, cwd: pathlib.Path, timeout: float
-    ) -> Job:
+    async def run(self, session_id: str, command: str, cwd: pathlib.Path, timeout: float) -> Job:
         """Run a command to completion or until a timeout, then clean it up.
 
         Args:
@@ -274,9 +268,7 @@ class JobManager:
         for job in jobs.values():
             if job.drain_task is not None:
                 with contextlib.suppress(TimeoutError):
-                    await asyncio.wait_for(
-                        asyncio.shield(job.drain_task), timeout=5
-                    )
+                    await asyncio.wait_for(asyncio.shield(job.drain_task), timeout=5)
 
     async def shutdown(self) -> None:
         """Kill all jobs for all sessions."""
@@ -396,11 +388,7 @@ def make_terminal_tools(
         except (OSError, RuntimeError) as exc:
             return f"Command failed: {exc}"
         duration = (job.ended_at or time.monotonic()) - job.started_at
-        status = (
-            f"timed out after {limit}s"
-            if job.timed_out
-            else f"exit code {job.exit_code}"
-        )
+        status = f"timed out after {limit}s" if job.timed_out else f"exit code {job.exit_code}"
         lines = [
             f"Command: {text}",
             f"Status: {status}",
@@ -430,9 +418,7 @@ def make_terminal_tools(
             )
         return "\n".join(lines)
 
-    async def get_job_output(
-        job_id: str, max_chars: int = DEFAULT_TAIL_CHARS
-    ) -> str:
+    async def get_job_output(job_id: str, max_chars: int = DEFAULT_TAIL_CHARS) -> str:
         """Return the most recent output from a background job.
 
         Args:

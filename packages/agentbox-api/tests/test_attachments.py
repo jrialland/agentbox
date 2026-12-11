@@ -84,9 +84,7 @@ async def test_upload_attachment(tmp_path):
 
 
 async def test_download_attachment_returns_bytes_and_headers(tmp_path):
-    engine, client, _media_dir = await _make_app(
-        ["sessions:create", "sessions:read"], tmp_path
-    )
+    engine, client, _media_dir = await _make_app(["sessions:create", "sessions:read"], tmp_path)
     try:
         token = await _login(client)
         upload = await client.post(

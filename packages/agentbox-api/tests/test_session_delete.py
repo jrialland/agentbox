@@ -33,9 +33,7 @@ async def test_session_delete_removes_everything(tmp_path):
     )
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r1", name="role"))
         s.add(Permission(id="p0", name="sessions:create"))
         await s.flush()
@@ -68,25 +66,17 @@ async def test_session_delete_removes_everything(tmp_path):
         )
         await s.flush()
         await s.flush()
-        s.add(
-            SessionAttachment(
-                id="a1", session_id="s1", file_id="f1", filename="f"
-            )
-        )
+        s.add(SessionAttachment(id="a1", session_id="s1", file_id="f1", filename="f"))
         await s.commit()
     app = create_app(
         Settings(jwt_secret="s" * 32, media_dir=str(media_dir)),
         engine=engine,
         session_factory=factory,
     )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     try:
         token = (
-            await client.post(
-                "/auth/login", json={"username": "alice", "password": "pw"}
-            )
+            await client.post("/auth/login", json={"username": "alice", "password": "pw"})
         ).json()["access_token"]
         h = {"Authorization": f"Bearer {token}"}
         assert (await client.delete("/sessions/s1", headers=h)).status_code == 200
@@ -106,9 +96,7 @@ async def test_project_delete_removes_only_its_sessions(tmp_path):
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r1", name="role"))
         s.add(Permission(id="p0", name="projects:delete"))
         await s.flush()
@@ -142,14 +130,10 @@ async def test_project_delete_removes_only_its_sessions(tmp_path):
         engine=engine,
         session_factory=factory,
     )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     try:
         token = (
-            await client.post(
-                "/auth/login", json={"username": "alice", "password": "pw"}
-            )
+            await client.post("/auth/login", json={"username": "alice", "password": "pw"})
         ).json()["access_token"]
         h = {"Authorization": f"Bearer {token}"}
         assert (await client.delete("/projects/gone", headers=h)).status_code == 200

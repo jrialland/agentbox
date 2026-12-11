@@ -20,9 +20,7 @@ async def _setup():
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r1", name="admin"))
         s.add(Permission(id="perm1", name="users:manage"))
         await s.flush()
@@ -31,12 +29,8 @@ async def _setup():
         s.add(UserRoleLink(user_id="u1", role_id="r1"))
         s.add(Role(id="r2", name="viewer"))
         await s.commit()
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client, factory
 
 
@@ -70,9 +64,7 @@ async def test_create_update_and_assign_roles():
         assert "password_hash" not in r.json()
         r = await client.put(f"/users/{uid}", json={"is_active": False}, headers=h)
         assert r.json()["is_active"] is False
-        r = await client.put(
-            f"/users/{uid}/roles", json={"role_ids": ["r2"]}, headers=h
-        )
+        r = await client.put(f"/users/{uid}/roles", json={"role_ids": ["r2"]}, headers=h)
         assert r.status_code == 200
         r = await client.get(f"/users/{uid}/roles", headers=h)
         assert [x["name"] for x in r.json()] == ["viewer"]
@@ -103,11 +95,11 @@ async def test_delete_user_cleans_links_and_keys():
         await client.delete(f"/users/{uid}", headers=h)
         async with factory() as s:
             links = (
-                await s.execute(select(UserRoleLink).where(UserRoleLink.user_id == uid))
-            ).scalars().all()
-            keys = (
-                await s.execute(select(ApiKey).where(ApiKey.user_id == uid))
-            ).scalars().all()
+                (await s.execute(select(UserRoleLink).where(UserRoleLink.user_id == uid)))
+                .scalars()
+                .all()
+            )
+            keys = (await s.execute(select(ApiKey).where(ApiKey.user_id == uid))).scalars().all()
         assert links == [] and keys == []
     finally:
         await client.aclose()

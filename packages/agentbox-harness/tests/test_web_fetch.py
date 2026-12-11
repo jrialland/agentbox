@@ -27,56 +27,39 @@ async def test_fetch_html_to_markdown():
 
 async def test_fetch_allows_http_for_localhost():
     def handler(request):
-        return httpx.Response(
-            200, headers={"content-type": "text/plain"}, text="local"
-        )
+        return httpx.Response(200, headers={"content-type": "text/plain"}, text="local")
 
     text = await _box(handler).fetch_url("http://localhost:8000/x")
     assert text == "Source: http://localhost:8000/x\n\nlocal"
 
 
 async def test_fetch_rejects_http_for_public_host():
-    text = await _box(lambda request: httpx.Response(200)).fetch_url(
-        "http://example.com"
-    )
-    assert text == (
-        "Fetch failed: http:// is only allowed for localhost; use https://."
-    )
+    text = await _box(lambda request: httpx.Response(200)).fetch_url("http://example.com")
+    assert text == ("Fetch failed: http:// is only allowed for localhost; use https://.")
 
 
 async def test_fetch_rejects_other_schemes():
-    text = await _box(lambda request: httpx.Response(200)).fetch_url(
-        "file:///etc/passwd"
-    )
+    text = await _box(lambda request: httpx.Response(200)).fetch_url("file:///etc/passwd")
     assert text == (
-        "Fetch failed: only https:// URLs are supported "
-        "(http:// is allowed for localhost)."
+        "Fetch failed: only https:// URLs are supported (http:// is allowed for localhost)."
     )
 
 
 async def test_fetch_revalidates_redirects():
     def handler(request):
         if request.url.path == "/start":
-            return httpx.Response(
-                302, headers={"location": "http://evil.example/"}
-            )
+            return httpx.Response(302, headers={"location": "http://evil.example/"})
         return httpx.Response(200, text="should not be reached")
 
     text = await _box(handler).fetch_url("https://example.com/start")
-    assert text == (
-        "Fetch failed: http:// is only allowed for localhost; use https://."
-    )
+    assert text == ("Fetch failed: http:// is only allowed for localhost; use https://.")
 
 
 async def test_fetch_prefers_llms_txt_for_bare_domain():
     def handler(request):
         if request.url.path == "/llms.txt":
-            return httpx.Response(
-                200, headers={"content-type": "text/plain"}, text="# Docs"
-            )
-        return httpx.Response(
-            200, headers={"content-type": "text/html"}, text="<p>Page</p>"
-        )
+            return httpx.Response(200, headers={"content-type": "text/plain"}, text="# Docs")
+        return httpx.Response(200, headers={"content-type": "text/html"}, text="<p>Page</p>")
 
     text = await _box(handler).fetch_url("https://example.com")
     assert text == "Source: https://example.com/llms.txt (llms.txt)\n\n# Docs"
@@ -99,9 +82,7 @@ async def test_fetch_falls_back_when_llms_txt_missing():
 
 async def test_fetch_plain_text_and_json():
     def text_handler(request):
-        return httpx.Response(
-            200, headers={"content-type": "text/plain"}, text="plain body"
-        )
+        return httpx.Response(200, headers={"content-type": "text/plain"}, text="plain body")
 
     assert await _box(text_handler).fetch_url("https://example.com/a.txt") == (
         "Source: https://example.com/a.txt\n\nplain body"
@@ -133,9 +114,7 @@ async def test_fetch_rejects_binary():
 
 async def test_fetch_rejects_oversized_body():
     def handler(request):
-        return httpx.Response(
-            200, headers={"content-type": "text/plain"}, text="x" * 20
-        )
+        return httpx.Response(200, headers={"content-type": "text/plain"}, text="x" * 20)
 
     text = await _box(handler, WebToolConfig(fetch_max_bytes=10)).fetch_url(
         "https://example.com/big"
@@ -145,9 +124,7 @@ async def test_fetch_rejects_oversized_body():
 
 async def test_fetch_truncates_output():
     def handler(request):
-        return httpx.Response(
-            200, headers={"content-type": "text/plain"}, text="a" * 50
-        )
+        return httpx.Response(200, headers={"content-type": "text/plain"}, text="a" * 50)
 
     text = await _box(handler, WebToolConfig(fetch_max_chars=20)).fetch_url(
         "https://example.com/long"
@@ -165,9 +142,7 @@ async def test_fetch_reports_http_error():
 
 async def test_fetch_html_without_content_type():
     def handler(request):
-        return httpx.Response(
-            200, content=b"<html><body><p>No type</p></body></html>"
-        )
+        return httpx.Response(200, content=b"<html><body><p>No type</p></body></html>")
 
     text = await _box(handler).fetch_url("https://example.com/no-type")
     assert "No type" in text

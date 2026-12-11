@@ -18,9 +18,7 @@ class LabelRead(BaseModel):
 
 
 @router.get("", response_model=list[LabelRead])
-async def list_labels(
-    request: Request, _=Depends(require_permission("providers:read"))
-):
+async def list_labels(request: Request, _=Depends(require_permission("providers:read"))):
     """List model labels.
 
     Requires the ``providers:read`` permission.

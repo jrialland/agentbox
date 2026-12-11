@@ -30,9 +30,7 @@ async def test_notify_hook_returns_immediately(tmp_path):
     path = tmp_path / "a.py"
     path.write_text("x = 1", encoding="utf-8")
     hook = make_lsp_notify_hook(service, "s1", str(tmp_path))
-    ctx = ToolHookContext(
-        tool_name="write_file", args={"path": str(path)}, result="ok"
-    )
+    ctx = ToolHookContext(tool_name="write_file", args={"path": str(path)}, result="ok")
     started = time.monotonic()
     assert await hook(ctx) is None
     assert time.monotonic() - started < 0.05
@@ -58,9 +56,7 @@ async def test_diagnostics_tool_rejects_outside_path(tmp_path):
     manager = LspManager()
     service = DiagnosticsService(manager)
     tool = make_lsp_diagnostics_tool(service, "s1", str(tmp_path))
-    assert await tool(path=str(tmp_path.parent / "outside.py")) == (
-        "path is outside the project"
-    )
+    assert await tool(path=str(tmp_path.parent / "outside.py")) == ("path is outside the project")
     await service.shutdown()
     await manager.shutdown()
 

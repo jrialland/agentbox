@@ -57,12 +57,8 @@ async def _setup(instructions: str):
             )
         )
         await s.commit()
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client, factory
 
 
@@ -90,9 +86,7 @@ async def test_chat_rejects_broken_template():
     engine, client, _ = await _setup("{% if %}")
     try:
         h = await _auth(client)
-        project = await client.post(
-            "/projects", json={"name": "p", "path": "."}, headers=h
-        )
+        project = await client.post("/projects", json={"name": "p", "path": "."}, headers=h)
         session = await client.post(
             "/sessions",
             json={"project_id": project.json()["id"], "agent_id": "bot"},

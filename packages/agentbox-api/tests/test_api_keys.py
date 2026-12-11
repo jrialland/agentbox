@@ -21,9 +21,7 @@ async def _setup(perms=("api_keys:manage", "projects:read")):
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r1", name="role"))
         for i, p in enumerate(perms):
             s.add(Permission(id=f"p{i}", name=p))
@@ -33,12 +31,8 @@ async def _setup(perms=("api_keys:manage", "projects:read")):
         s.add(UserRoleLink(user_id="u1", role_id="r1"))
         s.add(User(id="u2", username="bob", email="b@x", password_hash=hash_password("pw")))
         await s.commit()
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client, factory
 
 
@@ -51,9 +45,7 @@ async def test_create_key_with_subset_scopes_and_use_it():
     engine, client, _ = await _setup()
     try:
         h = await _auth(client)
-        r = await client.post(
-            "/api-keys", json={"scopes": ["projects:read"]}, headers=h
-        )
+        r = await client.post("/api-keys", json={"scopes": ["projects:read"]}, headers=h)
         assert r.status_code == 200
         body = r.json()
         assert body["key"]
@@ -87,9 +79,7 @@ async def test_create_rejects_scope_not_held():
     engine, client, _ = await _setup()
     try:
         h = await _auth(client)
-        r = await client.post(
-            "/api-keys", json={"scopes": ["agents:create"]}, headers=h
-        )
+        r = await client.post("/api-keys", json={"scopes": ["agents:create"]}, headers=h)
         assert r.status_code == 400
     finally:
         await client.aclose()
@@ -101,9 +91,7 @@ async def test_create_rejects_past_expiry():
     try:
         h = await _auth(client)
         past = (datetime.now(UTC) - timedelta(days=1)).isoformat()
-        r = await client.post(
-            "/api-keys", json={"scopes": [], "expires_at": past}, headers=h
-        )
+        r = await client.post("/api-keys", json={"scopes": [], "expires_at": past}, headers=h)
         assert r.status_code == 400
     finally:
         await client.aclose()
@@ -115,9 +103,7 @@ async def test_revoke_soft_and_blocks_auth():
     try:
         h = await _auth(client)
         raw = (
-            await client.post(
-                "/api-keys", json={"scopes": ["projects:read"]}, headers=h
-            )
+            await client.post("/api-keys", json={"scopes": ["projects:read"]}, headers=h)
         ).json()["key"]
         key_h = {"Authorization": f"Bearer {raw}"}
         kid = (await client.get("/api-keys", headers=h)).json()[0]["id"]
@@ -139,9 +125,7 @@ async def test_expired_key_is_rejected():
     try:
         h = await _auth(client)
         raw = (
-            await client.post(
-                "/api-keys", json={"scopes": ["projects:read"]}, headers=h
-            )
+            await client.post("/api-keys", json={"scopes": ["projects:read"]}, headers=h)
         ).json()["key"]
         kid = (await client.get("/api-keys", headers=h)).json()[0]["id"]
         async with factory() as s:

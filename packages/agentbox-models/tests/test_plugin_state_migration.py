@@ -28,12 +28,8 @@ def test_plugin_migration_tolerates_tables_created_by_create_all(tmp_path):
 
     engine = sa.create_engine(url)
     with engine.connect() as connection:
-        revision = connection.execute(
-            sa.text("SELECT version_num FROM alembic_version")
-        ).scalar()
-        permissions = set(
-            connection.execute(sa.text("SELECT name FROM permission")).scalars()
-        )
+        revision = connection.execute(sa.text("SELECT version_num FROM alembic_version")).scalar()
+        permissions = set(connection.execute(sa.text("SELECT name FROM permission")).scalars())
         tables = set(sa.inspect(connection).get_table_names())
     engine.dispose()
 

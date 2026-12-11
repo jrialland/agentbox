@@ -42,11 +42,7 @@ async def _seed(factory):
             )
         )
         await s.flush()
-        s.add(
-            SessionAttachment(
-                id="at1", session_id="s1", file_id="f1", filename="note.txt"
-            )
-        )
+        s.add(SessionAttachment(id="at1", session_id="s1", file_id="f1", filename="note.txt"))
         await s.commit()
 
 
@@ -76,9 +72,7 @@ async def test_message_log_roundtrips_activity_and_attachments():
             role="user",
             content="hello",
             parent_id=None,
-            attachments=[
-                {"id": "at1", "filename": "note.txt", "media_type": "text/plain"}
-            ],
+            attachments=[{"id": "at1", "filename": "note.txt", "media_type": "text/plain"}],
         )
     )
     await store.append(
@@ -105,9 +99,7 @@ async def test_message_log_roundtrips_activity_and_attachments():
     )
     user = await store.get("t1")
     assistant = await store.get("t2")
-    assert user.attachments == [
-        {"id": "at1", "filename": "note.txt", "media_type": "text/plain"}
-    ]
+    assert user.attachments == [{"id": "at1", "filename": "note.txt", "media_type": "text/plain"}]
     assert assistant.activity is not None
     assert assistant.activity["reasoning_text"] == "thinking"
     assert assistant.activity["tools"][0]["result"] == "ok"

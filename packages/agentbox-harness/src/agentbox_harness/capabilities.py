@@ -122,9 +122,7 @@ class ToolHookCapability(AbstractCapability[Any]):
         for hook in self.hooks:
             try:
                 extra = await hook(
-                    ToolHookContext(
-                        tool_name=tool_def.name, args=dict(args), result=result
-                    )
+                    ToolHookContext(tool_name=tool_def.name, args=dict(args), result=result)
                 )
             except Exception:
                 logger.exception("tool hook failed tool={}", tool_def.name)
@@ -134,6 +132,8 @@ class ToolHookCapability(AbstractCapability[Any]):
         if extras and isinstance(result, str):
             return "\n\n".join([result, *extras])
         return result
+
+
 def _is_request_scoped(part: Any) -> bool:
     """Whether a message part is a system prompt shown in one request only."""
     return isinstance(part, SystemPromptPart) and part.scope == "request"
@@ -205,7 +205,6 @@ class ContextRecoveryCapability(AbstractCapability[Any]):
         ctx.messages[:] = retry
         raise RetryModelRequest()
 
-
     async def prepare_model_request(
         self, ctx: RunContext[Any], request_context: ModelRequestContext
     ) -> ModelRequestContext:
@@ -246,11 +245,7 @@ class ContextRecoveryCapability(AbstractCapability[Any]):
         """
         history = ctx.messages
         turn_index = next(
-            (
-                index
-                for index in range(len(history) - 1, -1, -1)
-                if _user_prompts(history[index])
-            ),
+            (index for index in range(len(history) - 1, -1, -1) if _user_prompts(history[index])),
             None,
         )
         if turn_index is None:
@@ -267,11 +262,7 @@ class ContextRecoveryCapability(AbstractCapability[Any]):
         # carried: those enqueued after its latest model response. Prompts
         # enqueued for earlier requests would otherwise be repeated.
         last_response = max(
-            (
-                index
-                for index, message in enumerate(history)
-                if isinstance(message, ModelResponse)
-            ),
+            (index for index, message in enumerate(history) if isinstance(message, ModelResponse)),
             default=turn_index,
         )
         prompts = [
@@ -298,7 +289,6 @@ def _is_recorded_turn(compacted: list[ModelMessage], turn: ModelMessage) -> bool
     return bool(recorded) and [part.content for part in recorded] == [
         part.content for part in _user_prompts(turn)
     ]
-
 
 
 class ToolErrorGuard(AbstractCapability[Any]):

@@ -44,9 +44,7 @@ class ContextEditingConfig:
     clear_tool_inputs: bool = False
     clear_binary: bool = True
     exclude_tools: tuple[str, ...] = ()
-    placeholder: str = (
-        "[tool result cleared to save context; re-run the tool if needed]"
-    )
+    placeholder: str = "[tool result cleared to save context; re-run the tool if needed]"
     binary_placeholder: str = "[attachment omitted to save context]"
 
 
@@ -229,9 +227,7 @@ def _clear_binary_in_user_prompts(
                 else:
                     new_content.append(item)
             if part_cleared:
-                parts[part_index] = UserPromptPart(
-                    content=new_content, timestamp=part.timestamp
-                )
+                parts[part_index] = UserPromptPart(content=new_content, timestamp=part.timestamp)
                 cleared += part_cleared
                 changed = True
         if changed:
@@ -307,9 +303,7 @@ def apply_context_edits(
         parts[part_index] = _cleared_tool_return(part, config, original_tokens)
         edited[message_index] = replace(message, parts=parts)
         cleared_results += 1
-        if config.clear_tool_inputs and _clear_tool_input(
-            edited, call_index, part.tool_call_id
-        ):
+        if config.clear_tool_inputs and _clear_tool_input(edited, call_index, part.tool_call_id):
             cleared_inputs += 1
         after = estimate_messages_tokens(edited)
 
@@ -317,9 +311,7 @@ def apply_context_edits(
     # reach the target.
     cleared_binary = 0
     if config.clear_binary and after > target:
-        cleared_binary, after = _clear_binary_in_user_prompts(
-            edited, config, recent_start, target
-        )
+        cleared_binary, after = _clear_binary_in_user_prompts(edited, config, recent_start, target)
 
     stats = ContextEditingStats(
         triggered=True,
@@ -347,9 +339,7 @@ def make_context_editing_processor(config: ContextEditingConfig):
         A callable suitable for pydantic-ai's ``ProcessHistory`` capability.
     """
 
-    def process(
-        ctx: RunContext[Any], messages: list[ModelMessage]
-    ) -> list[ModelMessage]:
+    def process(ctx: RunContext[Any], messages: list[ModelMessage]) -> list[ModelMessage]:
         trigger = max(0, config.trigger_tokens)
         profile = getattr(ctx.model, "profile", None)
         # Cap the absolute trigger at a fraction of the model window when the
@@ -362,9 +352,7 @@ def make_context_editing_processor(config: ContextEditingConfig):
                     int(window * min(max(config.trigger_ratio, 0.05), 1.0)),
                 )
         try:
-            edited, stats = apply_context_edits(
-                messages, trigger_tokens=trigger, config=config
-            )
+            edited, stats = apply_context_edits(messages, trigger_tokens=trigger, config=config)
         except Exception:
             logger.exception("context editing failed; keeping history unchanged")
             return messages

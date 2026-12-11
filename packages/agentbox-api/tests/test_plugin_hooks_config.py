@@ -131,18 +131,14 @@ def test_invalid_hook_is_skipped(tmp_path):
     )
     loaded = _load(tmp_path)
     assert [hook.id for hook in loaded.hooks] == ["good"]
-    assert any(
-        issue.component == "com.agentbox:hook:bad" for issue in loaded.issues
-    )
+    assert any(issue.component == "com.agentbox:hook:bad" for issue in loaded.issues)
 
 
 def test_invalid_top_level_disables_all_hooks(tmp_path):
     _plugin(tmp_path, raw=json.dumps({"version": 2, "hooks": []}))
     loaded = _load(tmp_path)
     assert loaded.hooks == ()
-    assert any(
-        issue.component == "com.agentbox:hooks" for issue in loaded.issues
-    )
+    assert any(issue.component == "com.agentbox:hooks" for issue in loaded.issues)
 
 
 def test_duplicate_ids_skip_second(tmp_path):
@@ -210,9 +206,7 @@ def test_command_escape_is_rejected(tmp_path):
     )
     loaded = _load(tmp_path)
     assert loaded.hooks == ()
-    assert any(
-        issue.component == "com.agentbox:hook:escape" for issue in loaded.issues
-    )
+    assert any(issue.component == "com.agentbox:hook:escape" for issue in loaded.issues)
 
 
 def test_bad_cwd_is_rejected(tmp_path):
@@ -249,9 +243,7 @@ def test_http_rejects_remote_plain_http(tmp_path):
 
 def test_load_plugin_hooks_returns_issues(tmp_path):
     plugin = _plugin(tmp_path, raw="not json")
-    hooks, issues = load_plugin_hooks(
-        plugin, tmp_path / "data" / "acme-tools"
-    )
+    hooks, issues = load_plugin_hooks(plugin, tmp_path / "data" / "acme-tools")
     assert hooks == ()
     assert issues
     assert issues[0].component == "com.agentbox:hooks"

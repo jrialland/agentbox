@@ -17,17 +17,11 @@ MAX_WALK_ENTRIES = 100_000
 def _matches(rel: str, marker: str) -> bool:
     tail = marker.removeprefix("**/")
     name = pathlib.PurePosixPath(rel).name
-    return (
-        fnmatch.fnmatch(rel, marker)
-        or fnmatch.fnmatch(rel, tail)
-        or fnmatch.fnmatch(name, tail)
-    )
+    return fnmatch.fnmatch(rel, marker) or fnmatch.fnmatch(rel, tail) or fnmatch.fnmatch(name, tail)
 
 
 def _stack_matches(stack: LspStack, rels: list[str]) -> bool:
-    return any(
-        _matches(rel, marker) for marker in stack.markers for rel in rels
-    )
+    return any(_matches(rel, marker) for marker in stack.markers for rel in rels)
 
 
 def detect_stacks(
@@ -53,9 +47,7 @@ def detect_stacks(
     for dirpath, dirnames, filenames in os.walk(root):
         # Prune in place so os.walk skips dependency, build, and hidden trees.
         dirnames[:] = [
-            name
-            for name in dirnames
-            if name not in PRUNE_PARTS and not name.startswith(".")
+            name for name in dirnames if name not in PRUNE_PARTS and not name.startswith(".")
         ]
         base = pathlib.Path(dirpath).relative_to(root).as_posix()
         for filename in filenames:

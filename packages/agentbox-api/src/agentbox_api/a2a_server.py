@@ -16,9 +16,7 @@ from starlette.responses import JSONResponse, PlainTextResponse
 
 from agentbox_models.tables.core import Agent, AgentCard, MediaFile
 
-a2a_user: contextvars.ContextVar[str | None] = contextvars.ContextVar(
-    "a2a_user", default=None
-)
+a2a_user: contextvars.ContextVar[str | None] = contextvars.ContextVar("a2a_user", default=None)
 
 
 def build_card(stored: dict, agent_name: str, public_url: str):
@@ -67,21 +65,15 @@ class A2ADispatcher:
 
     async def _agent_with_card(self, name: str):
         async with self._factory() as s:
-            agent = (
-                await s.execute(select(Agent).where(Agent.name == name))
-            ).scalars().first()
+            agent = (await s.execute(select(Agent).where(Agent.name == name))).scalars().first()
             if agent is None:
                 return None, None, None
             row = (
-                await s.execute(
-                    select(AgentCard).where(AgentCard.agent_id == agent.id)
-                )
-            ).scalars().first()
-            media = (
-                await s.get(MediaFile, row.file_id)
-                if row is not None and row.file_id
-                else None
+                (await s.execute(select(AgentCard).where(AgentCard.agent_id == agent.id)))
+                .scalars()
+                .first()
             )
+            media = await s.get(MediaFile, row.file_id) if row is not None and row.file_id else None
         return agent, row, media
 
     def _app_for(self, name: str, stored: dict) -> Starlette:
@@ -121,9 +113,7 @@ class A2ADispatcher:
         path = path.lstrip("/")
         name, _, rest = path.partition("/")
         if not name:
-            return await PlainTextResponse("Not found", status_code=404)(
-                scope, receive, send
-            )
+            return await PlainTextResponse("Not found", status_code=404)(scope, receive, send)
         user = scope.get("user")
         auth = scope.get("auth")
         if user is None or not getattr(user, "is_authenticated", False):
@@ -131,20 +121,14 @@ class A2ADispatcher:
                 scope, receive, send
             )
         if auth is None or "sessions:create" not in auth.scopes:
-            return await JSONResponse({"error": "forbidden"}, status_code=403)(
-                scope, receive, send
-            )
+            return await JSONResponse({"error": "forbidden"}, status_code=403)(scope, receive, send)
         _, row, media = await self._agent_with_card(name)
         if row is None or media is None:
-            return await PlainTextResponse("Unknown agent", status_code=404)(
-                scope, receive, send
-            )
+            return await PlainTextResponse("Unknown agent", status_code=404)(scope, receive, send)
         try:
             stored = json.loads(self._media_store.read(media.storage_path))
         except FileNotFoundError:
-            return await PlainTextResponse("Unknown agent", status_code=404)(
-                scope, receive, send
-            )
+            return await PlainTextResponse("Unknown agent", status_code=404)(scope, receive, send)
         app = self._app_for(name, stored)
         # The executor reads the owning user from this context variable so the
         # session and any project it creates are attributed to the peer's user.

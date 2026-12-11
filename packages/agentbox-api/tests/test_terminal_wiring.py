@@ -47,22 +47,16 @@ async def test_prepare_agent_registers_terminal_bundle(tmp_path):
     try:
         ask = {
             tool.__name__
-            for tool in prepared.registry.select_tools(
-                Mode(name="ask", flags={"write": False})
-            )
+            for tool in prepared.registry.select_tools(Mode(name="ask", flags={"write": False}))
         }
         agent = {
             tool.__name__
-            for tool in prepared.registry.select_tools(
-                Mode(name="agent", flags={"write": True})
-            )
+            for tool in prepared.registry.select_tools(Mode(name="agent", flags={"write": True}))
         }
         assert not (set(TERMINAL_TOOL_NAMES) & ask)
         assert set(TERMINAL_TOOL_NAMES) <= agent
         bindings = {
-            binding.name
-            for binding in prepared.spec.tool_bindings
-            if hasattr(binding, "name")
+            binding.name for binding in prepared.spec.tool_bindings if hasattr(binding, "name")
         }
         assert set(TERMINAL_TOOL_NAMES) <= bindings
     finally:
@@ -86,6 +80,7 @@ async def test_delete_session_data_kills_jobs(monkeypatch, tmp_path):
         assert fake.killed == ["s1"]
     finally:
         await engine.dispose()
+
 
 async def test_delete_session_data_closes_mcp(monkeypatch, tmp_path):
     from agentbox_harness.tools.mcp_session import McpSessionManager

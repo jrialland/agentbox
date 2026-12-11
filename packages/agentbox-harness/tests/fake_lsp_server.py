@@ -110,9 +110,7 @@ def main():
                 {
                     "jsonrpc": "2.0",
                     "id": message["id"],
-                    "result": {
-                        "capabilities": {} if push else {"diagnosticProvider": {}}
-                    },
+                    "result": {"capabilities": {} if push else {"diagnosticProvider": {}}},
                 }
             )
             if status_enabled:

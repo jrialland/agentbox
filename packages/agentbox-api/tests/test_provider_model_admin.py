@@ -19,9 +19,7 @@ async def _setup(perms=("providers:create", "providers:read", "providers:delete"
     await init_db(engine)
     async with factory() as s:
         await s.flush()
-        s.add(
-            User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw"))
-        )
+        s.add(User(id="u1", username="alice", email="a@x", password_hash=hash_password("pw")))
         s.add(Role(id="r1", name="role"))
         for i, p in enumerate(perms):
             s.add(Permission(id=f"p{i}", name=p))
@@ -33,12 +31,8 @@ async def _setup(perms=("providers:create", "providers:read", "providers:delete"
         await s.flush()
         s.add(Model(id="m1", provider_id="prov", name="m"))
         await s.commit()
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client, factory
 
 
@@ -105,9 +99,7 @@ async def test_model_create_duplicate_and_delete():
         assert r.status_code == 200
         assert r.json()["context_window"] == 200_000
         mid = r.json()["id"]
-        dup = await client.post(
-            "/models", json={"provider_id": "prov", "name": "m2"}, headers=h
-        )
+        dup = await client.post("/models", json={"provider_id": "prov", "name": "m2"}, headers=h)
         assert dup.status_code == 409
         assert (await client.delete(f"/models/{mid}", headers=h)).status_code == 200
     finally:

@@ -13,15 +13,11 @@ from agentbox_api.activity import RunActivityCollector
 
 def test_activity_collector_records_tools_and_reasoning():
     collector = RunActivityCollector()
-    collector.observe(
-        PartStartEvent(index=0, part=ThinkingPart(content="hmm"))
-    )
+    collector.observe(PartStartEvent(index=0, part=ThinkingPart(content="hmm")))
     collector.observe(PartEndEvent(index=0, part=ThinkingPart(content="hmm")))
     collector.observe(
         FunctionToolCallEvent(
-            part=ToolCallPart(
-                tool_name="read_text_file", args={}, tool_call_id="c1"
-            )
+            part=ToolCallPart(tool_name="read_text_file", args={}, tool_call_id="c1")
         )
     )
     collector.observe(
@@ -52,9 +48,7 @@ def test_activity_collector_records_tools_and_reasoning():
 def test_activity_collector_marks_failed_tool():
     collector = RunActivityCollector()
     collector.observe(
-        FunctionToolCallEvent(
-            part=ToolCallPart(tool_name="terminal", args={}, tool_call_id="c1")
-        )
+        FunctionToolCallEvent(part=ToolCallPart(tool_name="terminal", args={}, tool_call_id="c1"))
     )
     collector.observe(
         FunctionToolResultEvent(

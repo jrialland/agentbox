@@ -71,16 +71,10 @@ def context_editing_config_from_settings(settings) -> ContextEditingConfig:
     return ContextEditingConfig(
         enabled=settings.context_editing_enabled,
         trigger_tokens=max(0, settings.context_editing_trigger_tokens),
-        trigger_ratio=min(
-            1.0, max(0.05, settings.context_editing_trigger_ratio)
-        ),
-        target_ratio=min(
-            1.0, max(0.05, settings.context_editing_target_ratio)
-        ),
+        trigger_ratio=min(1.0, max(0.05, settings.context_editing_trigger_ratio)),
+        target_ratio=min(1.0, max(0.05, settings.context_editing_target_ratio)),
         keep_tool_results=max(0, settings.context_editing_keep_tool_results),
-        keep_recent_messages=max(
-            0, settings.context_editing_keep_recent_messages
-        ),
+        keep_recent_messages=max(0, settings.context_editing_keep_recent_messages),
         clear_tool_inputs=settings.context_editing_clear_tool_inputs,
         clear_binary=settings.context_editing_clear_binary,
         exclude_tools=excluded,
@@ -218,17 +212,15 @@ async def resolve_agent_runtime(factory, agent_name: str) -> AgentRuntime:
         KeyError: If the agent or its parsed spec does not exist.
     """
     async with factory() as s:
-        agent = (
-            await s.execute(select(Agent).where(Agent.name == agent_name))
-        ).scalars().first()
+        agent = (await s.execute(select(Agent).where(Agent.name == agent_name))).scalars().first()
         if agent is None:
             raise KeyError(agent_name)
-        model = (
-            await s.execute(select(Model).where(Model.id == agent.model_id))
-        ).scalars().first()
+        model = (await s.execute(select(Model).where(Model.id == agent.model_id))).scalars().first()
         provider = (
-            await s.execute(select(Provider).where(Provider.id == model.provider_id))
-        ).scalars().first()
+            (await s.execute(select(Provider).where(Provider.id == model.provider_id)))
+            .scalars()
+            .first()
+        )
     spec = await AgentRepository(factory).load(agent_name)
     if spec is None:
         raise KeyError(agent_name)
@@ -258,11 +250,11 @@ async def delete_session_data(factory, session_id: str, media_store) -> None:
             row.id
             for row in (
                 await s.execute(
-                    select(SessionRow).where(
-                        SessionRow.parent_session_id == session_id
-                    )
+                    select(SessionRow).where(SessionRow.parent_session_id == session_id)
                 )
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         ]
     for child_id in child_ids:
         await delete_session_data(factory, child_id, media_store)
@@ -270,18 +262,24 @@ async def delete_session_data(factory, session_id: str, media_store) -> None:
     paths: list[str] = []
     async with factory() as s:
         attachments = (
-            await s.execute(
-                select(SessionAttachment).where(
-                    SessionAttachment.session_id == session_id
+            (
+                await s.execute(
+                    select(SessionAttachment).where(SessionAttachment.session_id == session_id)
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         file_ids = [attachment.file_id for attachment in attachments]
         media_rows = []
         if file_ids:
             media_rows = (
-                await s.execute(select(MediaFile).where(MediaFile.id.in_(file_ids)))  # ty: ignore[missing-attribute]
-            ).scalars().all()
+                (
+                    await s.execute(select(MediaFile).where(MediaFile.id.in_(file_ids)))  # ty: ignore[missing-attribute]
+                )
+                .scalars()
+                .all()
+            )
         paths = [media.storage_path for media in media_rows]
         for attachment in attachments:
             await s.delete(attachment)

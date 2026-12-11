@@ -56,6 +56,7 @@ Checks:
 
 ```powershell
 uv run ruff check --fix packages
+uv run ruff format packages
 uv run ty check packages
 ```
 

@@ -41,9 +41,7 @@ async def test_push_fallback(tmp_path):
 async def test_timeout_returns_empty(tmp_path):
     path = tmp_path / "a.py"
     path.write_text("x = 1", encoding="utf-8")
-    server = await LspServer(
-        command("--no-response"), tmp_path, diagnostics_timeout=0.2
-    ).start()
+    server = await LspServer(command("--no-response"), tmp_path, diagnostics_timeout=0.2).start()
     try:
         await server.sync_document(str(path), "python")
         assert await server.diagnostics(str(path)) == []
@@ -72,9 +70,7 @@ async def test_stderr_flood_does_not_block(tmp_path):
 async def test_concurrent_waits_both_complete(tmp_path):
     path = tmp_path / "a.py"
     path.write_text("x = 1", encoding="utf-8")
-    server = await LspServer(
-        command("--push"), tmp_path, diagnostics_timeout=2.0
-    ).start()
+    server = await LspServer(command("--push"), tmp_path, diagnostics_timeout=2.0).start()
     try:
         await server.sync_document(str(path), "python")
         results = await asyncio.gather(
@@ -163,9 +159,7 @@ async def test_advertises_and_ingests_server_status(tmp_path):
 
 
 async def test_no_tracker_without_quiescence(tmp_path):
-    server = await LspServer(
-        command("--server-status", "--clean"), tmp_path
-    ).start()
+    server = await LspServer(command("--server-status", "--clean"), tmp_path).start()
     try:
         assert server._tracker is None
     finally:

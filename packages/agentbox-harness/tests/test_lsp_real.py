@@ -22,9 +22,7 @@ def _manager(settle: float | None = None) -> LspManager:
     manager.initialize_timeout = PROVISION_TIMEOUT
     manager.diagnostics_timeout = PROVISION_TIMEOUT
     if settle is not None:
-        manager.stacks = [
-            replace(stack, settle=settle) for stack in DEFAULT_LSP_SERVERS
-        ]
+        manager.stacks = [replace(stack, settle=settle) for stack in DEFAULT_LSP_SERVERS]
     return manager
 
 
@@ -33,11 +31,7 @@ def _available(tool: str) -> bool:
     if not path:
         return False
     try:
-        return (
-            subprocess.run([path, "--version"], capture_output=True, timeout=5)
-            .returncode
-            == 0
-        )
+        return subprocess.run([path, "--version"], capture_output=True, timeout=5).returncode == 0
     except Exception:
         return False
 
@@ -85,9 +79,7 @@ async def _analyse(
     ctx = ToolHookContext(tool_name="write_file", args={"path": str(path)}, result="ok")
     try:
         await hook(ctx)
-        return await service.refresh(
-            "real", str(project), str(path), timeout=PROVISION_TIMEOUT
-        )
+        return await service.refresh("real", str(project), str(path), timeout=PROVISION_TIMEOUT)
     finally:
         await service.shutdown()
         await manager.shutdown()
@@ -156,9 +148,7 @@ async def test_rust_analyzer_clean_write_returns_no_diagnostics(tmp_path):
             encoding="utf-8",
         )
         await hook(ctx)
-        first = await service.refresh(
-            "real", str(tmp_path), str(path), timeout=PROVISION_TIMEOUT
-        )
+        first = await service.refresh("real", str(tmp_path), str(path), timeout=PROVISION_TIMEOUT)
         assert first.state == "ready", first.state
         assert not first.errors
         path.write_text(
@@ -167,9 +157,7 @@ async def test_rust_analyzer_clean_write_returns_no_diagnostics(tmp_path):
         )
         await hook(ctx)
         started = asyncio.get_running_loop().time()
-        second = await service.refresh(
-            "real", str(tmp_path), str(path), timeout=PROVISION_TIMEOUT
-        )
+        second = await service.refresh("real", str(tmp_path), str(path), timeout=PROVISION_TIMEOUT)
         elapsed = asyncio.get_running_loop().time() - started
         assert second.state == "ready", second.state
         assert not second.errors

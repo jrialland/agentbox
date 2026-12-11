@@ -32,9 +32,7 @@ async def _setup(project_path: str):
             )
         )
         s.add(Role(id="r1", name="role"))
-        for i, permission in enumerate(
-            ("sessions:create", "sessions:read", "projects:create")
-        ):
+        for i, permission in enumerate(("sessions:create", "sessions:read", "projects:create")):
             s.add(Permission(id=f"p{i}", name=permission))
             await s.flush()
             s.add(RolePermissionLink(role_id="r1", permission_id=f"p{i}"))
@@ -54,12 +52,8 @@ async def _setup(project_path: str):
             )
         )
         await s.commit()
-    app = create_app(
-        Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory
-    )
-    client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    )
+    app = create_app(Settings(jwt_secret="s" * 32), engine=engine, session_factory=factory)
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     return engine, client
 
 
@@ -103,12 +97,8 @@ async def test_session_lsp_reports_active_servers(tmp_path):
     try:
         h = await _auth(client)
         sid = await _create_session(client, h, tmp_path)
-        stack = LspStack(
-            "python", ("**/*.py",), ("fake",), ("python",), (".py",)
-        )
-        manager.record_active(
-            sid, str(tmp_path), stack, SimpleNamespace(dead=False, documents=2)
-        )
+        stack = LspStack("python", ("**/*.py",), ("fake",), ("python",), (".py",))
+        manager.record_active(sid, str(tmp_path), stack, SimpleNamespace(dead=False, documents=2))
         r = await client.get(f"/sessions/{sid}/lsp", headers=h)
         assert r.status_code == 200
         active = r.json()["active"]
