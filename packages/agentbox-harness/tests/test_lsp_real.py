@@ -1,9 +1,11 @@
 import asyncio
+import os
 import pathlib
 import shutil
 import subprocess
 import sys
 from dataclasses import replace
+from typing import NoReturn
 
 import pytest
 
@@ -15,6 +17,7 @@ from agentbox_harness.lsp.stacks import DEFAULT_LSP_SERVERS
 pytestmark = pytest.mark.timeout(300)
 
 PROVISION_TIMEOUT = 60.0
+SKIP_INTEGRATION_ENV = "AGENTBOX_SKIP_INTEGRATION"
 
 
 def _manager(settle: float | None = None) -> LspManager:
@@ -36,10 +39,37 @@ def _available(tool: str) -> bool:
         return False
 
 
+def _skip_or_fail(reason: str, hint: str) -> NoReturn:
+    """Skip only when integration tests are opted out, otherwise fail.
+
+    These tests drive real language servers, the only check that proves the LSP
+    stack works end to end. Reporting a missing toolchain as "skipped" hides a
+    broken setup, so the default is a failure that names the fix.
+    """
+    if os.environ.get(SKIP_INTEGRATION_ENV) == "1":
+        pytest.skip(f"{SKIP_INTEGRATION_ENV}=1: {reason}")
+    pytest.fail(f"{reason}. {hint}", pytrace=False)
+
+
+def _require_tool(tool: str, hint: str) -> None:
+    """Require an external tool whose ``--version`` must succeed."""
+    if not _available(tool):
+        _skip_or_fail(f"{tool} is not available", hint)
+
+
+def _require_rust_toolchain() -> None:
+    """Require cargo and a working rust-analyzer binary for the Rust LSP tests."""
+    _require_tool("cargo", "Install the Rust toolchain: https://rustup.rs/")
+    _require_tool(
+        "rust-analyzer",
+        "Install the component with `rustup component add rust-analyzer`",
+    )
+
+
 def _install_typescript(project: pathlib.Path) -> None:
     npm = shutil.which("npm")
     if npm is None:
-        pytest.skip("npm not installed")
+        _skip_or_fail("npm is not available", "Install Node.js: https://nodejs.org/")
     command = ["cmd", "/c", npm] if sys.platform == "win32" else [npm]
     try:
         result = subprocess.run(
@@ -49,9 +79,15 @@ def _install_typescript(project: pathlib.Path) -> None:
             timeout=180,
         )
     except Exception as exc:
-        pytest.skip(f"npm install typescript failed: {exc}")
+        _skip_or_fail(
+            f"npm install typescript failed: {exc}",
+            "Check that npm can reach the registry",
+        )
     if result.returncode != 0:
-        pytest.skip(f"npm install typescript failed: {result.stderr[-200:]!r}")
+        _skip_or_fail(
+            f"npm install typescript failed: {result.stderr[-200:]!r}",
+            "Check that npm can reach the registry",
+        )
 
 
 def _write_hook(service: DiagnosticsService, project: pathlib.Path):
@@ -85,8 +121,8 @@ async def _analyse(
         await manager.shutdown()
 
 
-@pytest.mark.skipif(shutil.which("uvx") is None, reason="uvx not installed")
 async def test_python_ty(tmp_path):
+    _require_tool("uvx", "Install uv: https://docs.astral.sh/uv/")
     (tmp_path / "pyproject.toml").write_text(
         "[project]\nname = 'x'\nversion = '0.1.0'\n", encoding="utf-8"
     )
@@ -95,8 +131,8 @@ async def test_python_ty(tmp_path):
     assert snapshot.errors
 
 
-@pytest.mark.skipif(shutil.which("npx") is None, reason="npx not installed")
 async def test_typescript_language_server(tmp_path):
+    _require_tool("npx", "Install Node.js: https://nodejs.org/")
     (tmp_path / "package.json").write_text("{}", encoding="utf-8")
     (tmp_path / "tsconfig.json").write_text(
         '{"compilerOptions": {"strict": true}}', encoding="utf-8"
@@ -107,11 +143,8 @@ async def test_typescript_language_server(tmp_path):
     assert snapshot.errors
 
 
-@pytest.mark.skipif(
-    not _available("rust-analyzer") or shutil.which("cargo") is None,
-    reason="rust-analyzer/cargo not installed",
-)
 async def test_rust_analyzer(tmp_path):
+    _require_rust_toolchain()
     (tmp_path / "Cargo.toml").write_text(
         "[package]\nname = 'x'\nversion = '0.1.0'\nedition = '2021'\n",
         encoding="utf-8",
@@ -127,11 +160,8 @@ async def test_rust_analyzer(tmp_path):
     assert snapshot.errors
 
 
-@pytest.mark.skipif(
-    not _available("rust-analyzer") or shutil.which("cargo") is None,
-    reason="rust-analyzer/cargo not installed",
-)
 async def test_rust_analyzer_clean_write_returns_no_diagnostics(tmp_path):
+    _require_rust_toolchain()
     (tmp_path / "Cargo.toml").write_text(
         "[package]\nname = 'x'\nversion = '0.1.0'\nedition = '2021'\n",
         encoding="utf-8",

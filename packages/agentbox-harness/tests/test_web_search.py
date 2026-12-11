@@ -1,3 +1,4 @@
+import asyncio
 import os
 
 import httpx
@@ -10,6 +11,10 @@ from agentbox_harness.tools.web import (
     WebToolbox,
     WebToolConfig,
 )
+
+SKIP_INTEGRATION_ENV = "AGENTBOX_SKIP_INTEGRATION"
+LIVE_SEARCH_ATTEMPTS = 3
+LIVE_SEARCH_BACKOFF = 1.0
 
 
 class FakeProvider:
@@ -99,11 +104,29 @@ async def test_ddgs_maps_rows(monkeypatch):
     assert results == [SearchResult("T", "https://x", "B")]
 
 
-@pytest.mark.skipif(
-    os.environ.get("AGENTBOX_LIVE_WEB") != "1",
-    reason="set AGENTBOX_LIVE_WEB=1 to run live ddgs search",
-)
 async def test_live_ddgs_search():
+    """Query the real ddgs backend, retrying the backends' transient failures.
+
+    ``ddgs`` rotates public search backends, and a whole attempt can come back
+    as a DNS/ratelimit error that a retry clears. Running the live check by
+    default keeps the real path covered; the retry keeps one flaky third-party
+    response from reporting itself as a defect in the toolbox.
+    """
+    if os.environ.get(SKIP_INTEGRATION_ENV) == "1":
+        pytest.skip(f"{SKIP_INTEGRATION_ENV}=1: live search disabled")
     provider = DdgsSearchProvider(WebToolConfig())
-    results = await provider.search("pydantic ai", 3)
-    assert results
+    last_error = ""
+    for attempt in range(LIVE_SEARCH_ATTEMPTS):
+        try:
+            results = await provider.search("pydantic ai", 3)
+        except RuntimeError as exc:
+            last_error = str(exc)
+            if attempt + 1 < LIVE_SEARCH_ATTEMPTS:
+                await asyncio.sleep(LIVE_SEARCH_BACKOFF)
+            continue
+        assert results
+        return
+    pytest.fail(
+        f"live ddgs search failed {LIVE_SEARCH_ATTEMPTS} times: {last_error}",
+        pytrace=False,
+    )

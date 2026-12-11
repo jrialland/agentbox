@@ -33,7 +33,7 @@ and docs. Ambiguous wording here causes real implementation mistakes.
 - `dev_server` uses `SQLModel.create_all` plus seeding, so schema changes need an Alembic migration; existing DBs are not auto-altered. Apply with `uv run alembic -c packages/agentbox-models/alembic.ini upgrade head`. `alembic` uses the same TOML/env resolver as the app.
 - `just reset-db` deletes local DB/media artifacts and rebuilds schema v1.
 - Avatars, attachments, and A2A cards live under the configured media directory; back it up with the database.
-- Vendor conformance tests use testcontainers (`postgres:16`, `mysql:8.0`, `mariadb:11`) and skip when Docker is unavailable. Set `AGENTBOX_SKIP_CONTAINERS=1` to force-skip them.
+- Vendor conformance tests use testcontainers (`postgres:16`, `mysql:8.0`, `mariadb:11`) against a reachable Docker daemon (`DOCKER_HOST` is honored). Pull the images once; without a daemon these tests fail, they do not skip. Set `AGENTBOX_SKIP_INTEGRATION=1` to run the suite without them.
 - `just security-report` writes `reports/security/latest.{html,pdf,json}` (gitignored). It runs PySentry, Bandit, Bun audit, and JS-X-Ray and degrades gracefully when a scanner is unavailable.
 
 ## Tests and checks
@@ -49,7 +49,13 @@ uv run pytest packages/agentbox-providers -q
 
 - Single/focused test: `uv run pytest packages/agentbox-api/tests/test_plan_tools.py -q`.
 - Do **not** pass multiple package test directories to one pytest run: duplicate `test_scaffold.py` basenames cause an import-mismatch collection error.
-- External integration tests (Ollama, real LSP servers) self-skip when their tools are absent.
+- External integration tests (real LSP servers, a real Ollama model, live `ddgs`
+  search, containerized vendor databases) **fail, they do not skip**, when their
+  prerequisite is missing, and each failure names the command or install step that
+  fixes it. A skip means someone chose `AGENTBOX_SKIP_INTEGRATION=1`; it is the
+  only opt-out, so a missing prerequisite can never hide behind a green run.
+  The live `ddgs` check runs by default and retries its third-party backends
+  before failing.
 - Timeout management is important in tests: every package sets `timeout = 60` (`pytest-timeout`). Do not remove it. When a test hangs, run the focused test with a smaller `--timeout` (e.g. `--timeout=20`) so pytest dumps the stuck stack instead of blocking the suite; fix the root cause rather than raising the limit.
 
 Checks — prefer the `just` recipes, they are the canonical commands:
