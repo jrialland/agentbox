@@ -1,0 +1,83 @@
+# Line endings.
+#
+# The text file types used by this project are stored in the repository *and*
+# checked out in every working tree with LF endings, whatever `core.autocrlf` says,
+# so a file of a listed type that carries CRLF or mixed endings is a mistake.
+#
+# Anything not listed falls back to `text=auto`: git still stores it as LF and still
+# detects binaries on its own, but it does not impose a working-tree line ending on
+# file types nobody declared. When you add a new text file type to the project, add
+# its extension to the LF block below, then run `just fix-eol` (or `just fmt`).
+# `just lint` fails on CRLF or mixed endings in any file listed here; the rules are
+# applied by scripts/fix_line_endings.py.
+
+# Default: let git decide, and impose nothing.
+* text=auto
+
+# Source, configuration, and documentation: LF in the repository and in the tree.
+*.py            text eol=lf
+*.pyi           text eol=lf
+*.mako          text eol=lf
+*.ts            text eol=lf
+*.tsx           text eol=lf
+*.js            text eol=lf
+*.jsx           text eol=lf
+*.mjs           text eol=lf
+*.cjs           text eol=lf
+*.css           text eol=lf
+*.scss          text eol=lf
+*.html          text eol=lf
+*.svg           text eol=lf
+*.json          text eol=lf
+*.toml          text eol=lf
+*.ini           text eol=lf
+*.cfg           text eol=lf
+*.yaml          text eol=lf
+*.yml           text eol=lf
+*.lock          text eol=lf
+*.md            text eol=lf
+*.txt           text eol=lf
+*.sql           text eol=lf
+*.sh            text eol=lf
+
+# Text files without an extension.
+.gitattributes  text eol=lf
+.gitignore      text eol=lf
+.editorconfig   text eol=lf
+.dockerignore   text eol=lf
+Dockerfile      text eol=lf
+LICENSE         text eol=lf
+NOTICE          text eol=lf
+README          text eol=lf
+justfile        text eol=lf
+
+# Windows-only scripts must keep CRLF to stay runnable by cmd.exe and Windows
+# PowerShell 5.1. No other type listed in this file may use CRLF.
+*.ps1           text eol=crlf
+*.bat           text eol=crlf
+*.cmd           text eol=crlf
+
+# Binary assets: never convert, diff, or merge them as text.
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.gif           binary
+*.ico           binary
+*.webp          binary
+*.avif          binary
+*.woff          binary
+*.woff2         binary
+*.ttf           binary
+*.otf           binary
+*.eot           binary
+*.mp4           binary
+*.webm          binary
+*.mp3           binary
+*.wav           binary
+*.zip           binary
+*.gz            binary
+*.tar           binary
+*.pdf           binary
+*.db            binary
+*.sqlite        binary
+*.jks           binary

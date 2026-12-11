@@ -19,15 +19,27 @@ doctor:
     bun --version
     just --version
 
-# Format Python code with Ruff's safe fixes.
+# Format Python code with Ruff and normalize line endings.
 fmt:
-    uv run ruff check --fix packages
+    uv run ruff check --fix packages scripts
+    uv run ruff format packages scripts
+    uv run python scripts/fix_line_endings.py
 
-# Lint, type-check, and check frontend types.
+# Lint, check formatting and line endings, type-check, and check frontend types.
 lint:
-    uv run ruff check packages
+    uv run ruff check packages scripts
+    uv run ruff format --check packages scripts
+    uv run python scripts/fix_line_endings.py --check
     uv run ty check packages
     cd apps/web && bunx tsc --noEmit
+
+# Rewrite tracked files so their line endings match .gitattributes.
+fix-eol:
+    uv run python scripts/fix_line_endings.py --verbose
+
+# Report tracked files whose line endings do not match .gitattributes.
+check-eol:
+    uv run python scripts/fix_line_endings.py --check
 
 # Run the agentbox-models tests.
 test-models:
