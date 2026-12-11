@@ -5,7 +5,7 @@ import { renderWithTheme } from "../../test/render";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 describe("ConfirmDialog", () => {
-  it("calls onConfirm from the confirm button", () => {
+  it("calls onConfirm from the confirm button", async () => {
     const onConfirm = vi.fn();
     renderWithTheme(
       <ConfirmDialog
@@ -19,7 +19,7 @@ describe("ConfirmDialog", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(onConfirm).toHaveBeenCalledOnce();
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledOnce());
   });
 
   it("type-to-confirm stays disabled until the exact name is entered", async () => {
@@ -44,7 +44,7 @@ describe("ConfirmDialog", () => {
     await waitFor(() => expect(onConfirm).toHaveBeenCalled());
   });
 
-  it("allows confirming without typing when requireText is omitted", () => {
+  it("allows confirming without typing when requireText is omitted", async () => {
     const onConfirm = vi.fn();
     renderWithTheme(
       <ConfirmDialog
@@ -59,7 +59,7 @@ describe("ConfirmDialog", () => {
     const confirm = screen.getByRole("button", { name: "Archive" });
     expect(confirm).not.toBeDisabled();
     fireEvent.click(confirm);
-    expect(onConfirm).toHaveBeenCalledOnce();
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledOnce());
   });
 
   it("keeps the dialog open and shows the API error when the mutation fails", async () => {
