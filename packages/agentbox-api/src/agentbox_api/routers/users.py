@@ -125,7 +125,7 @@ async def list_users(request: Request, _=Depends(require_permission("users:manag
     Returns:
         All users without password hashes.
     """
-    return await UserRepository(request.app.state.session_factory).list()
+    return await UserRepository(request.app.state.session_factory).list_all()
 
 
 @router.put("/{uid}", response_model=UserRead)

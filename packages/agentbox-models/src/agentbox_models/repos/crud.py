@@ -61,7 +61,7 @@ class Repository(Generic[T]):
                 .first()
             )
 
-    async def list(self) -> list[T]:
+    async def list_all(self) -> list[T]:
         """Return every row in the table.
 
         Returns:

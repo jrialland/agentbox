@@ -102,7 +102,7 @@ async def list_roles(request: Request, _=Depends(require_permission("roles:manag
     Returns:
         All roles.
     """
-    return await RoleRepository(request.app.state.session_factory).list()
+    return await RoleRepository(request.app.state.session_factory).list_all()
 
 
 @router.put("/{rid}", response_model=RoleRead)
