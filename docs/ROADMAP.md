@@ -249,6 +249,7 @@ than duplicating them.
 | KI-1 | `test_lsp_real.py::test_rust_analyzer` returns no diagnostics from real rust-analyzer on Windows (baseline failure observed 2026-11-22) | P1 | DONE | Fixed by #41: stderr is drained, quiescence falls back safely, and the wait is generation-aware. The real Rust error and clean-write tests pass locally (2026-11-22). |
 | KI-2 | **Duplicate user turn.** When the harness records the user turn, the first request of a run contains it twice. This existed before and the spec lists it as out of scope. | | | |
 | KI-3 | **Unused code.** `format_diagnostics` in `lsp/hooks.py` has no production caller now; I kept it because it is still tested. | | | |
+
 ## Deferred backlog (future evolutions)
 
 Captured ideas, not yet specified. Each will get its own spec → plan → implementation cycle when scheduled. Status = **DEFERRED** unless noted.
@@ -258,12 +259,11 @@ Captured ideas, not yet specified. Each will get its own spec → plan → imple
 | D3 | **Automatic RAG over `/docs`** | Configurable embedding model; when "RAG on documentation" is opted in, index Markdown under the project's `/docs/` and inject retrieved context as a system message immediately after the user message. zero conf on user side, just opt-in. docs is watched for modification, index is updated automatically |
 | D5 | **Complex agent workflows** | Move beyond the current ReAct loop: a graphical graph builder with nodes such as post-turn code checks, "ralph mode" re-run completion, and a decision model choosing the next step. |
 | D6 | **Duo mode** | Two-agent pairing: the primary receives the user message; the secondary answers the primary's questions. Turns continue automatically until a stop condition is met. |
-
 | D15 | **Virtual environment / sandboxing** | Opt-in per agent: run tools in a Bashkit environment on a temporary disk, isolating filesystem effects from the real project. |
 | D16 | **Telegram / WhatsApp interface** | Let a user create a channel binding (e.g. a Telegram bot) to manage an agent session from a phone: inbound messages start/continue sessions, replies stream back. |
 | D17 | **Agile project management** | Integrations with Jira, YouTrack, etc., so agents can create and then consume tickets to manage large projects autonomously. |
 | D18 | **Skills page** | A page to add new skills easily, browse the skills.sh registry, and install/manage skills from it. |
-|     | **Deepseek-specific tools** | Integrate deepseek web search and web fetch |
-|     | **projects edit pane enhancement** | |
-|     | **session status pane enhancement** | |
-|     | **default value for model search** | assume {base_url}/models, and try to feed models list automatically |
+| D25 | **DeepSeek-specific tools** | Integrate DeepSeek web search and web fetch. |
+| D26 | **Projects edit pane enhancement** | Improve the project edit pane (deferred; scope captured when scheduled). |
+| D27 | **Session status pane enhancement** | Improve the session status pane (deferred; scope captured when scheduled). |
+| D28 | **Default value for model search** | Assume `{base_url}/models` and feed the models list automatically. |
