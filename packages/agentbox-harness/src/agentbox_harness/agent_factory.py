@@ -1,20 +1,28 @@
 """Build pydantic-ai agents from an Agent configuration and mode.
 
-The factory resolves native and MCP tools, wraps every native or
-subagent-session tool with a retry guard, and attaches context-editing and
-plugin capabilities before the harness hands the agent to the run manager.
+The factory resolves native and MCP tools and attaches the agent's ordered
+capability list: context editing and plugin hooks first, then the harness
+capabilities (reminders, tool hooks, context-window recovery), and the tool
+error guard last.
 """
 
-import functools
-import inspect
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Sequence
+from typing import Any
 
 from loguru import logger
-from pydantic_ai import Agent, ModelRetry
+from pydantic_ai import Agent
 from pydantic_ai.capabilities import AbstractCapability, ProcessHistory
 from pydantic_ai.mcp import MCPToolset
+from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models import Model
 
+from agentbox_harness.capabilities import (
+    ContextRecoveryCapability,
+    ReminderCapability,
+    ToolErrorGuard,
+    ToolHook,
+    ToolHookCapability,
+)
 from agentbox_harness.context_editing import (
     ContextEditingConfig,
     make_context_editing_processor,
@@ -25,24 +33,9 @@ from agentbox_harness.tools.mcp import build_mcp_toolset
 from agentbox_harness.tools.registry import ToolRegistry
 
 
-def _guard_tool(tool: Callable) -> Callable:
-    name = getattr(tool, "__name__", "tool")
-
-    @functools.wraps(tool)
-    async def guarded(*args, **kwargs):
-        try:
-            result = tool(*args, **kwargs)
-            if inspect.isawaitable(result):
-                result = await result
-            return result
-        except ModelRetry:
-            raise
-        except Exception as exc:
-            message = str(exc) or type(exc).__name__
-            logger.warning("tool failed name={} error={}", name, message)
-            raise ModelRetry(f"{name} failed: {message}") from exc
-
-    return guarded
+def _tool_name(tool: Callable) -> str:
+    """Return the name pydantic-ai exposes a tool function under."""
+    return getattr(tool, "__name__", "tool")
 
 
 def build_agent(
@@ -55,12 +48,17 @@ def build_agent(
     stdio_toolsets: list[MCPToolset] | None = None,
     context_editing: ContextEditingConfig | None = None,
     plugin_hooks: AbstractCapability | None = None,
+    tool_hooks: Sequence[ToolHook] | None = None,
+    reminders: Sequence[str] | None = None,
+    compact: Callable[[], Awaitable[list[ModelMessage] | None]] | None = None,
+    user_turn_recorded: bool = False,
 ) -> Agent:
     """Build the pydantic-ai agent used for one session run.
 
     Native tools come from the registry filtered by the mode, subagent-session
-    tools are added when the mode allows them, MCP bindings become toolsets,
-    and each tool is wrapped so failures surface to the model as retries.
+    tools are added when the mode allows them, and MCP bindings become
+    toolsets. Failures of those tools surface to the model as retries through
+    the tool error guard, the last capability of the list.
 
     Args:
         spec: Agent configuration providing the name, instructions, and tool
@@ -74,7 +72,18 @@ def build_agent(
         stdio_toolsets: Pre-opened stdio MCP toolsets managed by the harness.
         context_editing: Optional context-editing configuration; a disabled
             configuration is ignored.
-        plugin_hooks: Optional capability added after context editing.
+        plugin_hooks: Optional plugin capability, added after context editing
+            and before the harness capabilities (tool hooks, reminders and
+            context-window recovery) and the tool error guard.
+        tool_hooks: Optional post-success hooks, offered the result of every
+            successful call of a native tool.
+        reminders: Optional reminder texts, attached to every model request
+            of the run as request-scoped system prompt parts.
+        compact: Optional async callable returning replacement history for a
+            context-window overflow, or ``None`` when compaction cannot help.
+            When given, one overflow per run is recovered inside the run.
+        user_turn_recorded: Whether the session history passed to the run
+            already ends with the current user turn.
 
     Returns:
         A configured pydantic-ai :class:`~pydantic_ai.Agent`.
@@ -88,14 +97,11 @@ def build_agent(
             mcp_bindings.append(binding)
 
     tools = registry.select_tools(mode, names=native_names)
-    tools.extend(
-        build_subagent_session_tools(
-            mode, subagent_session_runner, session_id
-        )
-    )
-    # Wrap only after native and subagent-session tools are assembled so every
-    # tool shares the same retry guard rather than being wrapped piecemeal.
-    tools = [_guard_tool(tool) for tool in tools]
+    native = frozenset(_tool_name(tool) for tool in tools)
+    tools.extend(build_subagent_session_tools(mode, subagent_session_runner, session_id))
+    # The guard covers exactly the tools registered here: the native and the
+    # subagent-session tools. MCP tools are left to the plugin hooks.
+    covered = frozenset(_tool_name(tool) for tool in tools)
     # Command-less bindings are always built here. Command-based bindings are
     # built here only when the caller supplies no managed stdio toolsets;
     # otherwise they are opened by the caller and arrive via stdio_toolsets.
@@ -105,15 +111,23 @@ def build_agent(
         if not b.command or stdio_toolsets is None
     ]
     toolsets.extend(stdio_toolsets or [])
-    capabilities = []
+    capabilities: list[AbstractCapability[Any]] = []
     if context_editing is not None and context_editing.enabled:
         capabilities.append(
             ProcessHistory(make_context_editing_processor(context_editing))
         )
-    # Context editing is appended first; plugin hooks follow in registration
-    # order.
+    # Context editing comes first; plugin hooks follow in registration order.
     if plugin_hooks is not None:
         capabilities.append(plugin_hooks)
+    if reminders:
+        capabilities.append(ReminderCapability(reminders))
+    if tool_hooks:
+        capabilities.append(ToolHookCapability(tool_hooks, covered=native))
+    if compact is not None:
+        capabilities.append(
+            ContextRecoveryCapability(compact, user_turn_recorded=user_turn_recorded)
+        )
+    capabilities.append(ToolErrorGuard(covered=covered))
     logger.debug(
         "agent built name={} tools={} toolsets={} capabilities={}",
         spec.name,
@@ -127,5 +141,5 @@ def build_agent(
         instructions=spec.instructions,
         tools=tools,
         toolsets=toolsets,
-        capabilities=capabilities or None,
+        capabilities=capabilities,
     )

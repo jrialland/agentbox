@@ -6,12 +6,15 @@ background tasks, and records assistant turns for completed runs.
 """
 
 import uuid
+from collections.abc import Sequence
+from functools import partial
 
 from loguru import logger
 from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.models import Model
 
 from agentbox_harness.agent_factory import build_agent
+from agentbox_harness.capabilities import ToolHook
 from agentbox_harness.compaction import CompactionConfig, CompactionMiddleware
 from agentbox_harness.context_editing import ContextEditingConfig
 from agentbox_harness.errors import RunOutcome
@@ -21,8 +24,8 @@ from agentbox_harness.middleware import (
     MiddlewarePipeline,
     RunContext,
     RunMiddleware,
-    SessionReminder,
 )
+from agentbox_harness.reminders import SessionReminder
 from agentbox_harness.run import Run, RunManager
 from agentbox_harness.session import Session, Turn
 from agentbox_harness.spec import AgentSpec, McpToolBinding, Mode
@@ -50,21 +53,26 @@ class Harness:
         reminders: list[SessionReminder] | None = None,
         context_editing: ContextEditingConfig | None = None,
         plugin_hooks: AbstractCapability | None = None,
+        tool_hooks: Sequence[ToolHook] | None = None,
     ):
         self.registry = registry
         self.model = model
         self.store_factory = store_factory
         self.run_manager = RunManager()
+        # The compaction middleware owns compaction policy and persistence; the
+        # agent's recovery capability calls it when a run overflows.
+        self.compaction_middleware = CompactionMiddleware(compaction)
         self.middleware = MiddlewarePipeline(
             middleware
             if middleware is not None
-            else [CompactionMiddleware(compaction)]
+            else [self.compaction_middleware]
         )
         self.subagent_session_runner = subagent_session_runner
         self.mcp_manager = mcp_manager or get_mcp_session_manager()
         self.reminders = list(reminders or [])
         self.context_editing = context_editing
         self.plugin_hooks = plugin_hooks
+        self.tool_hooks = list(tool_hooks or [])
 
     async def prepare_mcp(self, session: Session) -> SessionToolsets:
         """Open the MCP toolsets required by a session's Agent configuration.
@@ -199,13 +207,6 @@ class Harness:
                 continue
             if text:
                 reminder_texts.append(text)
-        reminder = "\n\n".join(reminder_texts)
-        effective_prompt = (
-            user_message if not reminder else f"{user_message}\n\n{reminder}"
-        )
-        effective_override = prompt_override
-        if prompt_override is not None and reminder:
-            effective_override = [*prompt_override, reminder]
 
         mode = self._resolve_mode(session)
         spec = session.agent_spec
@@ -228,18 +229,21 @@ class Harness:
             stdio_toolsets=session_tools.toolsets,
             context_editing=self.context_editing,
             plugin_hooks=self.plugin_hooks,
+            tool_hooks=self.tool_hooks or None,
+            reminders=reminder_texts,
+            compact=partial(self.compaction_middleware.on_context_overflow, context),
+            user_turn_recorded=record_user_turn,
         )
-        # The run manager owns the background task, cancellation token, and
-        # overflow recovery callback for this run.
+        # The run manager owns the background task and the cancellation token of
+        # this run; recovery from a context-window overflow is the agent's own.
         return self.run_manager.start(
             agent,
-            effective_prompt,
+            user_message,
             run_id=uuid.uuid4().hex,
             bus=bus,
             model_override=model_override,
             message_history=message_history,
-            prompt_override=effective_override,
-            on_context_overflow=lambda: self.middleware.recover(context),
+            prompt_override=prompt_override,
         )
 
     async def run_turn(

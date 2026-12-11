@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from loguru import logger
 
-from agentbox_harness.tools.registry import ToolHookContext
+from agentbox_harness.capabilities import ToolHookContext
 
 MAX_INSTRUCTION_BYTES = 32 * 1024
 AGENTS_FILENAME = "AGENTS.md"

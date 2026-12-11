@@ -53,6 +53,7 @@ from agentbox_api.runtime import (
     web_config_from_settings,
 )
 from agentbox_api.skills import prepare_agent
+from agentbox_harness.capabilities import ToolHook
 from agentbox_harness.events import EventBus
 from agentbox_harness.harness import Harness
 from agentbox_harness.lsp.manager import configure_lsp
@@ -166,6 +167,7 @@ class AcpSession:
     extra_roots: list[str] = field(default_factory=list)
     plugin_roots: list[str] = field(default_factory=list)
     plugin_hooks: AbstractCapability | None = None
+    tool_hooks: list[ToolHook] = field(default_factory=list)
     client_tools: AcpClientTools | None = None
 
 
@@ -362,6 +364,7 @@ class AgentboxAcpAgent:
             extra_roots=extra_roots,
             plugin_roots=[str(path) for path in prepared.plugin_roots],
             plugin_hooks=prepared.plugin_hooks,
+            tool_hooks=prepared.tool_hooks,
             client_tools=client_tools,
         )
         logger.info("acp session new agent={} session={}", self._agent_name, session_id)
@@ -418,6 +421,7 @@ class AgentboxAcpAgent:
                 self._settings
             ),
             plugin_hooks=sess.plugin_hooks,
+            tool_hooks=sess.tool_hooks,
         )
         warnings = (await harness.prepare_mcp(session)).warnings
         for warning in warnings:
@@ -735,6 +739,7 @@ class AgentboxAcpAgent:
             extra_roots=extra_roots,
             plugin_roots=[str(path) for path in prepared.plugin_roots],
             plugin_hooks=prepared.plugin_hooks,
+            tool_hooks=prepared.tool_hooks,
             client_tools=client_tools,
         )
         self._sessions[session_id] = sess

@@ -11,7 +11,6 @@ import pathlib
 import time
 from collections import defaultdict
 from dataclasses import dataclass, replace
-from typing import Protocol
 
 from loguru import logger
 
@@ -60,12 +59,6 @@ class _Job:
     session_id: str
     project_root: str
     path: str
-
-
-class SessionReminder(Protocol):
-    """Callable contract for reminder text injected into a session."""
-
-    async def reminder(self, session: Session) -> str | None: ...  # noqa: D102
 
 
 def _position(diagnostic: dict) -> tuple[int, int]:
@@ -538,8 +531,8 @@ def make_lsp_notify_hook(service, session_id: str | None, project_root: str):
     Returns:
         An async hook that always returns ``None``.
     """
+    from agentbox_harness.capabilities import ToolHookContext
     from agentbox_harness.lsp.hooks import WRITE_TOOLS
-    from agentbox_harness.tools.registry import ToolHookContext
 
     async def hook(ctx: ToolHookContext) -> str | None:
         if ctx.tool_name not in WRITE_TOOLS or not session_id:

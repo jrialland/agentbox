@@ -81,7 +81,8 @@ class CompactionMiddleware:
     """Middleware that summarizes older turns to recover context budget.
 
     ``before_run`` compacts proactively when usage crosses the configured
-    ratio; ``on_context_overflow`` compacts in response to a context-window
+    ratio; ``on_context_overflow``, which the agent's context-window recovery
+    capability calls, compacts in response to a context-window
     error.
     """
 

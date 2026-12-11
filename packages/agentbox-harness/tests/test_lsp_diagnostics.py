@@ -4,6 +4,7 @@ import sys
 import time
 from dataclasses import replace
 
+from agentbox_harness.capabilities import ToolHookContext
 from agentbox_harness.lsp.diagnostics import (
     DiagnosticsService,
     DiagnosticsSnapshot,
@@ -12,7 +13,6 @@ from agentbox_harness.lsp.diagnostics import (
 )
 from agentbox_harness.lsp.manager import LspManager
 from agentbox_harness.lsp.stacks import LspStack
-from agentbox_harness.tools.registry import ToolHookContext
 
 FAKE = LspStack(
     "python",
@@ -119,7 +119,6 @@ async def test_notify_then_tool_then_reminder(tmp_path):
     ctx = ToolHookContext(
         tool_name="write_file",
         args={"path": str(path)},
-        root=tmp_path,
         result="ok",
     )
     assert await hook(ctx) is None

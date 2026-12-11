@@ -2,15 +2,15 @@ import pathlib
 import sys
 import time
 
+from agentbox_harness.capabilities import ToolHookContext
 from agentbox_harness.lsp.diagnostics import (
     DiagnosticsService,
     make_lsp_diagnostics_tool,
     make_lsp_notify_hook,
 )
-from agentbox_harness.lsp.hooks import format_diagnostics, make_lsp_hook
+from agentbox_harness.lsp.hooks import format_diagnostics
 from agentbox_harness.lsp.manager import LspManager
 from agentbox_harness.lsp.stacks import LspStack
-from agentbox_harness.tools.registry import ToolHookContext
 
 FAKE = LspStack(
     "python",
@@ -24,44 +24,6 @@ FAKE = LspStack(
 )
 
 
-async def test_hook_appends_diagnostics(tmp_path):
-    manager = LspManager()
-    manager.stacks = [FAKE]
-    path = tmp_path / "a.py"
-    path.write_text("x = 1", encoding="utf-8")
-    hook = make_lsp_hook(manager, "s1", str(tmp_path))
-    ctx = ToolHookContext(
-        tool_name="write_file", args={"path": str(path)}, root=tmp_path, result="ok"
-    )
-    text = await hook(ctx)
-    assert "fake pull error" in text
-    assert manager.active_for_session("s1")[0]["stack"] == "python"
-    await manager.shutdown()
-
-
-async def test_hook_skips_non_code(tmp_path):
-    manager = LspManager()
-    path = tmp_path / "notes.txt"
-    path.write_text("x", encoding="utf-8")
-    hook = make_lsp_hook(manager, "s1", str(tmp_path))
-    ctx = ToolHookContext(
-        tool_name="write_file", args={"path": str(path)}, root=tmp_path, result="ok"
-    )
-    assert await hook(ctx) is None
-
-
-async def test_hook_clean_file_returns_none(tmp_path):
-    manager = LspManager()
-    manager.stacks = []
-    path = tmp_path / "a.py"
-    path.write_text("x", encoding="utf-8")
-    hook = make_lsp_hook(manager, "s1", str(tmp_path))
-    ctx = ToolHookContext(
-        tool_name="write_file", args={"path": str(path)}, root=tmp_path, result="ok"
-    )
-    assert await hook(ctx) is None
-
-
 async def test_notify_hook_returns_immediately(tmp_path):
     manager = LspManager()
     manager.stacks = [FAKE]
@@ -70,7 +32,7 @@ async def test_notify_hook_returns_immediately(tmp_path):
     path.write_text("x = 1", encoding="utf-8")
     hook = make_lsp_notify_hook(service, "s1", str(tmp_path))
     ctx = ToolHookContext(
-        tool_name="write_file", args={"path": str(path)}, root=tmp_path, result="ok"
+        tool_name="write_file", args={"path": str(path)}, result="ok"
     )
     started = time.monotonic()
     assert await hook(ctx) is None

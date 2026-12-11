@@ -156,8 +156,11 @@ A chat turn is `POST /sessions/{sid}/messages`, which returns an SSE stream.
    `agentbox_providers.resolve_model`), loads the `AgentSpec`, discovers skills, renders the
    system prompt, appends the skill catalog and `AGENTS.md` blocks, and adds plan and terminal
    tools.
-3. Build the tool registry with native tools and post-tool hooks (LSP diagnostics, nested
-   instructions), plus an API-backed subagent session runner.
+3. Build the tool registry with native tools, plus an API-backed subagent session runner. The
+   registry stores tool definitions only. The post-tool hooks (LSP diagnostics, nested
+   instructions) travel with the `PreparedAgent`; the harness hands them to `build_agent`,
+   which offers them each successful call of a native tool through a capability. The
+   subagent session runner is unchanged.
 4. Construct a harness `Session` over `DatabaseMessageLogStore`. The starting head depends on the
    request: retry targets a user turn without re-recording it; fork starts from
    `fork_from_turn_id`; a normal turn starts from the last leaf.
