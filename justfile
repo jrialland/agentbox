@@ -19,13 +19,15 @@ doctor:
     bun --version
     just --version
 
-# Format Python code with Ruff's safe fixes.
+# Format Python code with Ruff (safe fixes, then the formatter).
 fmt:
     uv run ruff check --fix packages
+    uv run ruff format packages
 
-# Lint, type-check, and check frontend types.
+# Lint, check formatting, type-check, and check frontend types.
 lint:
     uv run ruff check packages
+    uv run ruff format --check packages
     uv run ty check packages
     cd apps/web && bunx tsc --noEmit
 
