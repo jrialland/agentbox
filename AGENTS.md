@@ -55,17 +55,20 @@ uv run pytest packages/agentbox-providers -q
 Checks — prefer the `just` recipes, they are the canonical commands:
 
 ```powershell
-just fmt      # uv run ruff check --fix packages, then uv run ruff format packages
-just lint     # uv run ruff check, uv run ruff format --check, uv run ty check, frontend tsc
+just fmt      # ruff check --fix + ruff format (packages, scripts), then fix line endings
+just lint     # ruff check, ruff format --check, line-ending check, ty check, frontend tsc
 just check    # lint + every backend test + frontend tests + security-report tests
 ```
 
 - Ruff formatting is mandatory and is applied by `just fmt`. Run it before
   committing; never reflow code by hand around it. `just lint` fails when
-  `packages` is not ruff-formatted.
+  `packages` or `scripts` is not ruff-formatted.
 - Equivalent commands without `just`:
-  `uv run ruff check --fix packages`, `uv run ruff format packages`,
-  `uv run ty check packages`.
+  `uv run ruff check --fix packages scripts`, `uv run ruff format packages scripts`,
+  `uv run ty check packages`, `uv run python scripts/fix_line_endings.py [--check]`.
+- Line endings are pinned by `.gitattributes` and enforced by `just lint`:
+  `just fix-eol` rewrites the working tree, `just check-eol` only reports. See
+  `scripts/fix_line_endings.py`.
 
 Frontend:
 
@@ -110,6 +113,14 @@ bun run codegen
 ## Repo conventions
 
 - Python: Ruff line length 100, target py311; first-party packages are the `agentbox_*` modules.
+- Line endings: `.gitattributes` pins the project's text file types to LF (`*`
+  falls back to `text=auto`, so nothing else is converted blindly) and CRLF only
+  for `*.ps1`/`*.bat`/`*.cmd`; binary assets are marked `binary`. Never commit a
+  file of a listed type with CRLF or mixed endings, whatever `core.autocrlf` says:
+  `just fmt` normalizes the working tree and `just lint` fails on drift. When you
+  add a new text file type, add it to `.gitattributes` and run `just fix-eol`;
+  after changing `.gitattributes`, renormalize the repository once with
+  `git add --renormalize .`.
 - Feature work follows the paired design spec + plan files under `docs/superpowers/specs/` and `docs/superpowers/plans/`. `docs/ROADMAP.md` tracks spec coverage; update it when a feature lands.
 - Commit messages follow conventional commits, e.g. `feat(web): ...`, `fix(harness): ...`, `docs(roadmap): ...`.
 
