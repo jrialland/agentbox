@@ -22,6 +22,8 @@ from agentbox_harness.tools.mcp_session import (
     reset_mcp_session_manager,
 )
 
+SKIP_INTEGRATION_ENV = "AGENTBOX_SKIP_INTEGRATION"
+
 
 @pytest_asyncio.fixture(autouse=True)
 async def _reset_mcp_session_manager():
@@ -64,8 +66,6 @@ def mcp_server_url():
 
 @lru_cache(maxsize=1)
 def _docker_available() -> bool:
-    if os.environ.get("AGENTBOX_SKIP_CONTAINERS") == "1":
-        return False
     try:
         from testcontainers.core.docker_client import DockerClient
 
@@ -75,8 +75,23 @@ def _docker_available() -> bool:
 
 
 def _require_docker() -> None:
+    """Require a reachable Docker daemon, failing loudly instead of skipping.
+
+    The vendor API smoke tests are the only check that exercises the real
+    PostgreSQL/MySQL/MariaDB dialects, so a missing daemon is a build failure
+    with an actionable message rather than a silent skip. Setting
+    ``AGENTBOX_SKIP_INTEGRATION=1`` is the explicit way to run without them.
+    """
+    if os.environ.get(SKIP_INTEGRATION_ENV) == "1":
+        pytest.skip(f"{SKIP_INTEGRATION_ENV}=1: container API smoke tests disabled")
     if not _docker_available():
-        pytest.skip("Docker unavailable for database container tests")
+        pytest.fail(
+            "Docker daemon unreachable: these smoke tests need postgres:16, "
+            "mysql:8.0 and mariadb:11 containers. Start Docker (or point DOCKER_HOST "
+            f"at a reachable engine), or set {SKIP_INTEGRATION_ENV}=1 to run the "
+            "suite without them.",
+            pytrace=False,
+        )
 
 
 @pytest.fixture(scope="session")
