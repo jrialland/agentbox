@@ -723,6 +723,7 @@ async def chat(
             request.app.state.settings
         ),
         plugin_hooks=prepared.plugin_hooks,
+        tool_hooks=prepared.tool_hooks,
     )
     mcp_warnings = (await harness.prepare_mcp(session)).warnings
     bus = EventBus()

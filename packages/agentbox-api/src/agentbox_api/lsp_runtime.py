@@ -11,7 +11,7 @@ from agentbox_harness.lsp.diagnostics import (
     get_diagnostics_service,
 )
 from agentbox_harness.lsp.manager import get_lsp_manager
-from agentbox_harness.middleware import SessionReminder
+from agentbox_harness.reminders import SessionReminder
 
 
 def lsp_enabled() -> bool:

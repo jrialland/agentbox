@@ -1,9 +1,16 @@
 from pydantic_ai import Agent
-from pydantic_ai.capabilities import ProcessHistory
+from pydantic_ai.capabilities import AbstractCapability, ProcessHistory
 from pydantic_ai.mcp import MCPToolset
 from pydantic_ai.models.test import TestModel
 
+from agentbox_harness import agent_factory
 from agentbox_harness.agent_factory import build_agent
+from agentbox_harness.capabilities import (
+    ContextRecoveryCapability,
+    ReminderCapability,
+    ToolErrorGuard,
+    ToolHookCapability,
+)
 from agentbox_harness.context_editing import ContextEditingConfig
 from agentbox_harness.spec import (
     AgentSpec,
@@ -102,3 +109,69 @@ def test_build_agent_uses_provided_stdio_toolsets():
     assert len(mcp) == 2
     assert provided in mcp
     assert all(t is not provided for t in mcp if t.id != "provided")
+
+
+class _Plugin(AbstractCapability):
+    """Stand-in for the plugin hooks capability."""
+
+
+async def _tool_hook(ctx) -> str | None:
+    return None
+
+
+async def _compact() -> list:
+    return []
+
+
+def _built_capabilities(monkeypatch, **kwargs) -> list:
+    """Build an agent and return the capability list handed to its constructor."""
+    captured: dict = {}
+
+    class RecordingAgent:
+        def __init__(self, **init_kwargs):
+            captured.update(init_kwargs)
+
+    monkeypatch.setattr(agent_factory, "Agent", RecordingAgent)
+    registry = ToolRegistry()
+    registry.register_native("write_file", write_file, required_flags=("write",))
+    agent_factory.build_agent(
+        _spec([NativeToolBinding(name="write_file")]),
+        Mode(name="agent", flags={"write": True}),
+        registry,
+        TestModel(),
+        **kwargs,
+    )
+    return captured["capabilities"]
+
+
+def test_build_agent_orders_capabilities(monkeypatch):
+    capabilities = _built_capabilities(
+        monkeypatch,
+        context_editing=ContextEditingConfig(enabled=True),
+        plugin_hooks=_Plugin(),
+        tool_hooks=[_tool_hook],
+        reminders=["reminder"],
+        compact=_compact,
+        user_turn_recorded=True,
+    )
+
+    # Context editing and plugin hooks first, then the harness capabilities,
+    # and the tool error guard last, so that it is the first error hook to run.
+    assert [type(capability) for capability in capabilities] == [
+        ProcessHistory,
+        _Plugin,
+        ReminderCapability,
+        ToolHookCapability,
+        ContextRecoveryCapability,
+        ToolErrorGuard,
+    ]
+    assert capabilities[2].reminders == ["reminder"]
+    assert capabilities[3].hooks == [_tool_hook]
+    assert capabilities[3].covered == frozenset({"write_file"})
+    assert capabilities[5].covered == frozenset({"write_file"})
+
+
+def test_build_agent_without_optional_inputs_adds_only_the_guard(monkeypatch):
+    capabilities = _built_capabilities(monkeypatch)
+
+    assert [type(capability) for capability in capabilities] == [ToolErrorGuard]

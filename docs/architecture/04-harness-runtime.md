@@ -44,8 +44,14 @@ See the [data model](05-data-model.md) for how the chain is stored and queried.
 pydantic-ai event as a `RunEvent(run_id, seq, event)`, and publishes it on an `EventBus`.
 
 `EventBus` keeps a replay history and a queue per subscriber. A subscription yields events in
-sequence order and ends when the bus closes. If the model raises a context-window error, the run
-invokes middleware recovery; when recovery produces new history, the run retries once.
+sequence order and ends when the bus closes. A run is attempted once; recovery from a
+context-window error happens inside it. `build_agent` attaches one ordered capability list
+(see `agentbox_harness/capabilities.py`): reminders, post-success tool hooks, context-window
+recovery and the tool error guard, placed after context editing and the plugin hooks. When the
+model rejects a request because it exceeds the context window, the recovery capability
+compacts the session history and retries the same request, at most once per run, with the
+compacted history, the user turn and the reminders; a second overflow ends the run with an
+error event, as any other failure does.
 
 *Figure 1 — Run and event flow.*
 
@@ -122,8 +128,9 @@ flowchart LR
 
 ## Middleware and compaction
 
-`RunMiddleware` receives a `RunContext` and can act before a run and when recovering. The
-compaction middleware is the main implementation:
+`RunMiddleware` receives a `RunContext` and can act before a run. The compaction middleware is
+the main implementation; its `on_context_overflow` is what the agent's context-window recovery
+capability calls:
 
 - It estimates tokens with `len(content) / 4`.
 - It triggers when the estimate crosses `compaction_ratio * context_window`, or when the model
@@ -133,7 +140,7 @@ compaction middleware is the main implementation:
 - It keeps a configurable number of recent turns and caps the summary size.
 
 Compaction can run proactively before a turn or reactively during overflow recovery. After a
-successful recovery the run retries once.
+successful recovery the same request is retried inside the run, at most once per run.
 
 ## Subagent sessions
 

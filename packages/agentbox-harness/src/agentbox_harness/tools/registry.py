@@ -1,33 +1,9 @@
-"""Registry of native tools, mode filtering, and tool result hooks."""
+"""Registry of native tools and mode filtering."""
 
-import functools
-import inspect
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from dataclasses import dataclass
 
-from loguru import logger
-
 from agentbox_harness.spec import Mode
-
-
-@dataclass
-class ToolHookContext:
-    """Context passed to a tool hook after a tool runs.
-
-    Attributes:
-        tool_name: Registered tool name.
-        args: Arguments bound from the tool signature when available.
-        root: Session root object supplied by the registry owner.
-        result: Raw value returned by the tool.
-    """
-
-    tool_name: str
-    args: dict
-    root: object
-    result: object
-
-
-ToolHook = Callable[[ToolHookContext], Awaitable[str | None]]
 
 
 @dataclass
@@ -38,16 +14,15 @@ class _Entry:
 
 
 class ToolRegistry:
-    """Store native tool callables and the hooks that post-process results.
+    """Store native tool callables and select them for a mode.
 
-    Hooks run after each tool returns and may append extra text to string
-    results; a failing hook is logged and otherwise ignored.
+    The registry stores tool definitions only. Behaviour around a tool call,
+    such as post-success hooks, belongs to the capabilities the agent factory
+    attaches (see :mod:`agentbox_harness.capabilities`).
     """
 
-    def __init__(self, hooks: list[ToolHook] | None = None, root=None) -> None:
+    def __init__(self) -> None:
         self._native: dict[str, _Entry] = {}
-        self._hooks = list(hooks or [])
-        self._root = root
 
     def register_native(
         self,
@@ -57,52 +32,12 @@ class ToolRegistry:
     ) -> None:
         """Register a native tool callable under a name.
 
-        When hooks are configured the callable is wrapped so hooks can observe
-        the result and append extra text. The raw callable is kept so callers
-        can export it without hook wrapping.
-
         Args:
             name: Tool name exposed to the model.
             callable: Async tool callable to register.
             required_flags: Mode flags that must all be allowed for selection.
         """
-        raw = callable
-        fn = callable
-        if self._hooks:
-            original = callable
-
-            @functools.wraps(original)
-            async def wrapped(*args, **kwargs):
-                result = await original(*args, **kwargs)
-                try:
-                    # Rebind the signature so hooks still receive named
-                    # arguments when the model calls the tool positionally.
-                    bound = inspect.signature(original).bind(*args, **kwargs)
-                    call_args = dict(bound.arguments)
-                except TypeError:
-                    call_args = dict(kwargs)
-                extras: list[str] = []
-                for hook in self._hooks:
-                    try:
-                        extra = await hook(
-                            ToolHookContext(
-                                tool_name=name,
-                                args=call_args,
-                                root=self._root,
-                                result=result,
-                            )
-                        )
-                    except Exception:
-                        logger.exception("tool hook failed tool={}", name)
-                        continue
-                    if extra:
-                        extras.append(extra)
-                if extras and isinstance(result, str):
-                    return "\n\n".join([result, *extras])
-                return result
-
-            fn = wrapped
-        self._native[name] = _Entry(fn, raw, required_flags)
+        self._native[name] = _Entry(callable, callable, required_flags)
 
     def get_native_raw(self, name: str) -> Callable | None:
         """Return the unwrapped callable registered for a name, if any."""

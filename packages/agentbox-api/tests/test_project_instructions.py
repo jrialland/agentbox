@@ -1,9 +1,11 @@
 import pathlib
 
 import pytest
+from pydantic_ai.messages import ToolCallPart
+from pydantic_ai.tools import ToolDefinition
 
 from agentbox_api import project_instructions
-from agentbox_harness.tools.registry import ToolHookContext
+from agentbox_harness.capabilities import ToolHookCapability, ToolHookContext
 from agentbox_models.tables.auth import User
 
 
@@ -228,7 +230,6 @@ async def test_nested_hook_emits_nearest_last_and_dedupes(tmp_path: pathlib.Path
     ctx = ToolHookContext(
         tool_name="read_text_file",
         args={"path": "pkg/file.txt"},
-        root=project,
         result="file content",
     )
     first = await hook(ctx)
@@ -244,7 +245,7 @@ async def test_nested_hook_reemits_changed_file(tmp_path: pathlib.Path):
     agents.write_text("old", encoding="utf-8")
     hook = project_instructions.make_project_instructions_hook(str(project), "s1")
     ctx = ToolHookContext(
-        "read_text_file", {"path": "pkg/file.txt"}, project, "content"
+        "read_text_file", {"path": "pkg/file.txt"}, "content"
     )
     assert "old" in (await hook(ctx) or "")
     agents.write_text("new", encoding="utf-8")
@@ -259,7 +260,7 @@ async def test_nested_hook_removal_notice(tmp_path: pathlib.Path):
     agents.write_text("pkg rules", encoding="utf-8")
     hook = project_instructions.make_project_instructions_hook(str(project), "s1")
     ctx = ToolHookContext(
-        "read_text_file", {"path": "pkg/file.txt"}, project, "content"
+        "read_text_file", {"path": "pkg/file.txt"}, "content"
     )
     assert await hook(ctx) is not None
     agents.unlink()
@@ -350,6 +351,20 @@ async def test_prepare_agent_registers_nested_hook(
     tools = prepared.registry.select_tools(Mode(name="agent", flags={"write": True}))
     read_tool = next(tool for tool in tools if getattr(tool, "__name__", "") == "read_text_file")
     output = await read_tool("pkg/file.txt")
-    assert "pkg rules" in output
+    assert "pkg rules" not in output
+    # The registry stores the tool itself; the nested-instructions hook is
+    # offered its result by the tool hook capability, as ``build_agent`` does.
+    capability = ToolHookCapability(
+        prepared.tool_hooks, covered=frozenset({"read_text_file"})
+    )
+    result = await capability.after_tool_execute(
+        None,  # ty: ignore[invalid-argument-type]
+        call=ToolCallPart(tool_name="read_text_file", tool_call_id="call-1"),
+        tool_def=ToolDefinition(name="read_text_file"),
+        args={"path": "pkg/file.txt"},
+        result=output,
+    )
+    assert isinstance(result, str)
+    assert "pkg rules" in result
     project_instructions.clear_instruction_state("s2")
     await engine.dispose()

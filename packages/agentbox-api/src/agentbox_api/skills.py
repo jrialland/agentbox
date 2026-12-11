@@ -24,6 +24,7 @@ from agentbox_api.project_instructions import (
 )
 from agentbox_api.runtime import AgentRuntime, build_registry, resolve_agent_runtime
 from agentbox_api.templating import build_context, render_prompt
+from agentbox_harness.capabilities import ToolHook
 from agentbox_harness.compaction import CompactionConfig
 from agentbox_harness.context_editing import ContextEditingConfig
 from agentbox_harness.lsp.diagnostics import (
@@ -248,6 +249,7 @@ class PreparedAgent:
     subagent_session_runner: SubagentSessionRunner | None = None
     plugin_roots: list[pathlib.Path] = field(default_factory=list)
     plugin_hooks: AbstractCapability | None = None
+    tool_hooks: list[ToolHook] = field(default_factory=list)
 
 
 def _resolve_extra_roots(
@@ -478,7 +480,6 @@ async def prepare_agent(
             *plugin_roots,
         ],
         extra_tools=extra_tools or None,
-        hooks=hooks,
         media_max_dimension=media_max_dimension,
         media_max_bytes=media_max_bytes,
         web_config=web_config,
@@ -538,4 +539,5 @@ async def prepare_agent(
         subagent_session_runner,
         plugin_roots=plugin_roots,
         plugin_hooks=plugin_hooks,
+        tool_hooks=hooks,
     )

@@ -539,6 +539,7 @@ class ApiSubagentSessionRunner:
             reminders=lsp_reminders(),
             context_editing=self._context.context_editing,
             plugin_hooks=prepared.plugin_hooks,
+            tool_hooks=prepared.tool_hooks,
         )
         bus = EventBus()
         subscription = bus.subscribe()

@@ -118,7 +118,6 @@ def build_registry(
     project_root: str,
     extra_read_roots: list[pathlib.Path] | None = None,
     extra_tools: dict[str, Callable] | None = None,
-    hooks: list | None = None,
     media_max_dimension: int = 1568,
     media_max_bytes: int = 1_500_000,
     web_config: WebToolConfig | None = None,
@@ -135,7 +134,6 @@ def build_registry(
         project_root: Directory the session's tools are sandboxed to.
         extra_read_roots: Additional absolute paths read tools may access.
         extra_tools: Native tools keyed by name to register as-is.
-        hooks: Harness tool hooks applied to native tool calls.
         media_max_dimension: Maximum image dimension for media reads.
         media_max_bytes: Maximum image size for media reads.
         web_config: Web search/fetch configuration; defaults when omitted.
@@ -151,7 +149,7 @@ def build_registry(
         media_max_dimension=media_max_dimension,
         media_max_bytes=media_max_bytes,
     )
-    registry = ToolRegistry(hooks=hooks, root=box.root_dir)
+    registry = ToolRegistry()
     read_tools = [
         ("read_text_file", box.read_text_file),
         ("read_file", box.read_file),

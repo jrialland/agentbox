@@ -180,6 +180,7 @@ class AgentboxA2AExecutor(AgentExecutor):
                 self._settings
             ),
             plugin_hooks=prepared.plugin_hooks,
+            tool_hooks=prepared.tool_hooks,
         )
         warnings = (await harness.prepare_mcp(session)).warnings
         for warning in warnings:

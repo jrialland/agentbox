@@ -7,10 +7,10 @@ from dataclasses import replace
 
 import pytest
 
-from agentbox_harness.lsp.hooks import make_lsp_hook
+from agentbox_harness.capabilities import ToolHookContext
+from agentbox_harness.lsp.diagnostics import DiagnosticsService, make_lsp_notify_hook
 from agentbox_harness.lsp.manager import LspManager
 from agentbox_harness.lsp.stacks import DEFAULT_LSP_SERVERS
-from agentbox_harness.tools.registry import ToolHookContext
 
 pytestmark = pytest.mark.timeout(300)
 
@@ -60,23 +60,36 @@ def _install_typescript(project: pathlib.Path) -> None:
         pytest.skip(f"npm install typescript failed: {result.stderr[-200:]!r}")
 
 
-async def _run(
-    project: pathlib.Path,
-    filename: str,
-    content: str,
-    *,
-    settle: float | None = None,
+def _write_hook(service: DiagnosticsService, project: pathlib.Path):
+    """Build the production notify hook and the context of a write under ``project``."""
+    return make_lsp_notify_hook(service, "real", str(project))
+
+
+async def _analyse(
+    project: pathlib.Path, filename: str, content: str, *, settle: float | None = None
 ):
+    """Write ``content`` the way a session does and return the analysis of the file.
+
+    The write reaches the diagnostics service through the LSP notify hook, the
+    hook a session's tool calls are offered to, and the service analyses the
+    file with a real language server.
+
+    Returns:
+        The snapshot the diagnostics service produced for the written file.
+    """
     manager = _manager(settle)
+    service = DiagnosticsService(manager)
     path = project / filename
     path.write_text(content, encoding="utf-8")
-    hook = make_lsp_hook(manager, "real", str(project))
-    ctx = ToolHookContext(
-        tool_name="write_file", args={"path": str(path)}, root=project, result="ok"
-    )
+    hook = _write_hook(service, project)
+    ctx = ToolHookContext(tool_name="write_file", args={"path": str(path)}, result="ok")
     try:
-        return await hook(ctx)
+        await hook(ctx)
+        return await service.refresh(
+            "real", str(project), str(path), timeout=PROVISION_TIMEOUT
+        )
     finally:
+        await service.shutdown()
         await manager.shutdown()
 
 
@@ -85,8 +98,9 @@ async def test_python_ty(tmp_path):
     (tmp_path / "pyproject.toml").write_text(
         "[project]\nname = 'x'\nversion = '0.1.0'\n", encoding="utf-8"
     )
-    text = await _run(tmp_path, "a.py", 'x: int = "not an int"\n')
-    assert text and "error" in text.lower()
+    snapshot = await _analyse(tmp_path, "a.py", 'x: int = "not an int"\n')
+    assert snapshot.state == "ready", snapshot.state
+    assert snapshot.errors
 
 
 @pytest.mark.skipif(shutil.which("npx") is None, reason="npx not installed")
@@ -96,8 +110,9 @@ async def test_typescript_language_server(tmp_path):
         '{"compilerOptions": {"strict": true}}', encoding="utf-8"
     )
     _install_typescript(tmp_path)
-    text = await _run(tmp_path, "a.ts", 'const x: number = "no";\n')
-    assert text and "error" in text.lower()
+    snapshot = await _analyse(tmp_path, "a.ts", 'const x: number = "no";\n')
+    assert snapshot.state == "ready", snapshot.state
+    assert snapshot.errors
 
 
 @pytest.mark.skipif(
@@ -110,13 +125,14 @@ async def test_rust_analyzer(tmp_path):
         encoding="utf-8",
     )
     (tmp_path / "src").mkdir()
-    text = await _run(
+    snapshot = await _analyse(
         tmp_path,
         "src/main.rs",
         'fn main() { let x: i32 = "no"; }\n',
         settle=PROVISION_TIMEOUT,
     )
-    assert text and "error" in text.lower()
+    assert snapshot.state == "ready", snapshot.state
+    assert snapshot.errors
 
 
 @pytest.mark.skipif(
@@ -130,25 +146,34 @@ async def test_rust_analyzer_clean_write_returns_no_diagnostics(tmp_path):
     )
     (tmp_path / "src").mkdir()
     manager = _manager()
+    service = DiagnosticsService(manager)
     path = tmp_path / "src" / "main.rs"
-    hook = make_lsp_hook(manager, "real", str(tmp_path))
-    ctx = ToolHookContext(
-        tool_name="write_file", args={"path": str(path)}, root=tmp_path, result="ok"
-    )
+    hook = _write_hook(service, tmp_path)
+    ctx = ToolHookContext(tool_name="write_file", args={"path": str(path)}, result="ok")
     try:
         path.write_text(
             'fn main() { let x: i32 = 1; println!("{}", x); }\n',
             encoding="utf-8",
         )
         await hook(ctx)
+        first = await service.refresh(
+            "real", str(tmp_path), str(path), timeout=PROVISION_TIMEOUT
+        )
+        assert first.state == "ready", first.state
+        assert not first.errors
         path.write_text(
             'fn main() { let x: i32 = 2; println!("{}", x); }\n',
             encoding="utf-8",
         )
+        await hook(ctx)
         started = asyncio.get_running_loop().time()
-        text = await hook(ctx)
+        second = await service.refresh(
+            "real", str(tmp_path), str(path), timeout=PROVISION_TIMEOUT
+        )
         elapsed = asyncio.get_running_loop().time() - started
-        assert text is None
+        assert second.state == "ready", second.state
+        assert not second.errors
         assert elapsed < 3.0
     finally:
+        await service.shutdown()
         await manager.shutdown()

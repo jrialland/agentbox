@@ -22,7 +22,7 @@ from typing import Any
 import httpx
 from loguru import logger
 from pydantic_ai.capabilities import AbstractCapability
-from pydantic_ai.exceptions import ToolFailed
+from pydantic_ai.exceptions import ModelRetry, ToolFailed
 from pydantic_ai.messages import SystemPromptPart, ToolCallPart, ToolReturn
 from pydantic_ai.tools import RunContext, ToolDefinition
 
@@ -755,15 +755,21 @@ class PluginHooks(AbstractCapability[Any]):
             call: Tool call that failed.
             tool_def: Definition of the failed tool.
             args: Arguments the tool ran with.
-            error: Exception raised by the tool.
+            error: Exception raised by the tool, or by an error hook that ran
+                before this one.
 
         Returns:
             Replacement output when a hook supplied one.
 
         Raises:
+            ModelRetry: The ``error`` itself, unchanged, when an earlier error
+                hook already turned the failure into a retry request. A retry
+                request is not a tool error, so no plugin hook runs for it.
             ToolFailed: When hooks emitted context but no replacement.
             Exception: The original ``error`` when no hook handled it.
         """
+        if isinstance(error, ModelRetry):
+            raise error
         base = self._base(
             "tool_error",
             ctx,

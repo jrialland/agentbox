@@ -4,7 +4,7 @@ import pathlib
 from typing import Any, Literal, cast
 
 import pytest
-from pydantic_ai.exceptions import ToolFailed
+from pydantic_ai.exceptions import ModelRetry, ToolFailed
 from pydantic_ai.messages import ToolCallPart, ToolReturn
 from pydantic_ai.tools import RunContext, ToolDefinition
 
@@ -277,3 +277,24 @@ async def test_run_error_is_reraised_and_logged(tmp_path):
     with pytest.raises(RuntimeError, match="boom"):
         await hooks.on_run_error(_ctx(), error=RuntimeError("boom"))
     assert ("err", "run_error") in executor.calls
+
+
+async def test_retry_request_is_not_a_tool_error(tmp_path):
+    # The harness tool error guard turns a failure into a ModelRetry; that
+    # retry request must reach the model without running a plugin hook.
+    executor = FakeExecutor({"h": HookResult(result="recovered")})
+    runtime = _runtime(executor)
+    hooks = _capability(runtime, [_ref(tmp_path, "h", "tool_error")], tmp_path)
+    retry = ModelRetry("write_file failed: boom")
+
+    with pytest.raises(ModelRetry) as raised:
+        await hooks.on_tool_execute_error(
+            _ctx(),
+            call=_call(),
+            tool_def=_tool_def(),
+            args={},
+            error=retry,
+        )
+
+    assert raised.value is retry
+    assert executor.calls == []
