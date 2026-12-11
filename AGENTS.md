@@ -52,13 +52,20 @@ uv run pytest packages/agentbox-providers -q
 - External integration tests (Ollama, real LSP servers) self-skip when their tools are absent.
 - Timeout management is important in tests: every package sets `timeout = 60` (`pytest-timeout`). Do not remove it. When a test hangs, run the focused test with a smaller `--timeout` (e.g. `--timeout=20`) so pytest dumps the stuck stack instead of blocking the suite; fix the root cause rather than raising the limit.
 
-Checks:
+Checks — prefer the `just` recipes, they are the canonical commands:
 
 ```powershell
-uv run ruff check --fix packages
-uv run ruff format packages
-uv run ty check packages
+just fmt      # uv run ruff check --fix packages, then uv run ruff format packages
+just lint     # uv run ruff check, uv run ruff format --check, uv run ty check, frontend tsc
+just check    # lint + every backend test + frontend tests + security-report tests
 ```
+
+- Ruff formatting is mandatory and is applied by `just fmt`. Run it before
+  committing; never reflow code by hand around it. `just lint` fails when
+  `packages` is not ruff-formatted.
+- Equivalent commands without `just`:
+  `uv run ruff check --fix packages`, `uv run ruff format packages`,
+  `uv run ty check packages`.
 
 Frontend:
 
@@ -70,7 +77,7 @@ bun run e2e       # wipes e2e.db/e2e-skills and starts stub servers + backend + 
 ```
 
 - `bun run e2e` needs ports 5173, 8000, 9000, and 9999 free.
-- Use Bun, not npm/pnpm (`bun.lock`). No CI or pre-commit config; run the checks manually.
+- Use Bun, not npm/pnpm (`bun.lock`). No CI or pre-commit config; run the checks manually (`just fmt`, then `just check`).
 - Security report tooling: `just test-security-report` runs the `scripts/security-report` Bun tests and TypeScript type-check.
 
 ## Generated API artifacts
@@ -83,6 +90,23 @@ cd apps/web
 bun run codegen
 ```
 
+## Branches and pull requests
+
+- **Never commit on `main`.** `main` is protected on the remote: it only accepts
+  pull requests, and direct pushes are rejected.
+- Create a branch off `main` for every change, named with a conventional prefix
+  and a short slug, e.g. `fix/harness-duplicate-user-turn`,
+  `feat/web-session-panel`, `docs/roadmap-ki-2`, `chore/web-provider-logos`.
+- Push the branch and open a pull request against `main`. Keep the branch prefix
+  and the commit subjects aligned (`fix/harness-...` -> `fix(harness): ...`); see
+  "Commit messages follow conventional commits" below.
+- Keep local `main` a copy of `origin/main` and do the work on the topic branch,
+  so nothing ever has to be moved off `main` after the fact (`git branch -f main
+  origin/main` while the topic branch is checked out).
+- Split unrelated work into separate branches and pull requests rather than
+  stacking unrelated commits on one branch; a single PR may still hold several
+  commits when they belong to the same change (e.g. a fix plus its formatting pass).
+
 ## Repo conventions
 
 - Python: Ruff line length 100, target py311; first-party packages are the `agentbox_*` modules.
@@ -94,4 +118,4 @@ bun run codegen
 - Production Python under `packages/*/src` uses Google-style docstrings for
   modules, public classes, and public functions/methods.
 - See `docs/contributing/python-documentation.md`.
-- Enforce with `uv run ruff check packages`.
+- Enforce with `just lint` (`uv run ruff check packages`).
